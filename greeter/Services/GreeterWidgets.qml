@@ -15,6 +15,21 @@ Singleton {
     readonly property var widgets: adapter.widgets
     readonly property bool locked: adapter.locked
 
+    readonly property string clockStyle: adapter.clockStyle
+    readonly property real clockX: adapter.clockX
+    readonly property real clockY: adapter.clockY
+
+    function styleClock(style) {
+        adapter.clockStyle = style;
+        save();
+    }
+
+    function moveClock(x, y) {
+        adapter.clockX = Math.max(0, Math.min(1, x));
+        adapter.clockY = Math.max(0, Math.min(1, y));
+        save();
+    }
+
     // single: only one on screen at a time (they show the same thing)
     readonly property var catalog: [
         { type: "clock", name: "Clock", icon: "schedule", single: true },
@@ -34,7 +49,7 @@ Singleton {
     }
 
     // spots tried in order for a new widget: the sides, clear of the clock and login card
-    readonly property var slots: [[0.16, 0.32], [0.84, 0.32], [0.16, 0.68], [0.84, 0.68], [0.16, 0.5], [0.84, 0.5], [0.5, 0.86]]
+    readonly property var slots: [[0.84, 0.32], [0.16, 0.46], [0.16, 0.68], [0.84, 0.68], [0.16, 0.5], [0.84, 0.5], [0.5, 0.86]]
 
     function add(type, config) {
         const free = slots.find(s => !widgets.some(w => Math.hypot(w.x - s[0], w.y - s[1]) < 0.12)) ?? [0.5, 0.5];
@@ -83,6 +98,9 @@ Singleton {
             id: adapter
             property var widgets: []
             property bool locked: false
+            property string clockStyle: "Google Sans"
+            property real clockX: 0.5
+            property real clockY: 0.5
         }
     }
 }

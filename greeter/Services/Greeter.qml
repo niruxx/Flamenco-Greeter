@@ -504,7 +504,7 @@ Singleton {
     // wallpaper, exactly as a palette change does on the desktop.
     //
     // Without a synced theme for the selected user, Flamenco Shell's applied
-    // Lock & Login look (config.json) is used. Its fonts, text size and clock
+    // Lock & Login look (config.json) is used. Its text size and clock
     // apply on top of either, since they were chosen for the login screen.
     readonly property string themePath: user?.synced ? cacheDir + "/users/" + user.name + "/settings.json" : ""
     property real baseUiScale: 1
@@ -518,6 +518,7 @@ Singleton {
     }
 
     function refreshTheme() {
+        applyTypography();
         if (themePath)
             themeFile.reload();
         else
@@ -538,15 +539,31 @@ Singleton {
             obj[key] = value;
     }
 
+    // Use one type family across login, popups and widgets, independent of
+    // desktop font settings. Flamenco Shell also ships Google Sans Flex.
+    readonly property string loginFont: {
+        const families = Qt.fontFamilies();
+        return families.includes("Google Sans") ? "Google Sans"
+            : families.includes("Google Sans Flex") ? "Google Sans Flex" : "sans-serif";
+    }
+    function applyTypography() {
+        setKey(Settings.data.appearance, "fontFamily", loginFont);
+        setKey(Settings.data.appearance, "monoFamily", loginFont);
+    }
+
     function applyLoginTheme() {
         const c = GreeterConfig;
+        const a = Settings.data.appearance;
+        setKey(a, "mode", "dark");
+        setKey(Settings.data.wallpaper, "current", "");
+        setKey(Settings.data.wallpaper, "perScreen", false);
+        setKey(Settings.data.wallpaper, "solid", false);
         if (!c.present)
             return;
-        const a = Settings.data.appearance;
         // config.json carries the colors themselves, not a palette name: hand them to
         // Theme through the "colors from wallpaper" slot (nothing regenerates it, since
         // no wallpaper is set for it below)
-        if (Object.keys(c.colors).length) {
+        if (c.dark && Object.keys(c.colors).length) {
             const pal = Object.assign({}, Palettes.get("flamenco", c.dark), c.colors);
             ColorGen.dark = pal;
             ColorGen.light = pal;
@@ -554,23 +571,19 @@ Singleton {
             setKey(a, "accentOverride", "");
             setKey(a, "textColor", "");
         }
-        setKey(a, "mode", c.dark ? "dark" : "light");
+        if (!c.dark)
+            setKey(a, "palette", "flamenco");
         setKey(a, "roundness", c.roundness);
-        setKey(Settings.data.wallpaper, "current", "");
-        setKey(Settings.data.wallpaper, "perScreen", false);
         baseUiScale = 1;
         applyOverrides();
     }
 
     function applyOverrides() {
+        applyTypography();
         const c = GreeterConfig;
         if (!c.present)
             return;
         const a = Settings.data.appearance, g = Settings.data.general;
-        if (c.fontFamily)
-            setKey(a, "fontFamily", c.fontFamily);
-        if (c.monoFamily)
-            setKey(a, "monoFamily", c.monoFamily);
         setKey(a, "uiScale", baseUiScale * c.fontScale);
         if (c.clock) {
             setKey(g, "use24h", c.clock.use24h);
@@ -588,17 +601,18 @@ Singleton {
     function isAnimated(path) { return isVideo(path) || ext(path) === "gif"; }
 
     // For one screen: { color, still, live, fill, blur, dim, speed }.
-    // The login wallpaper applied in Flamenco Shell wins, unless it's just the
-    // desktop's and the selected user has their own synced one (which may be
-    // live, or one per screen). A video's still sits next to it as <video>.jpg.
+    // Prefer the selected desktop's per-output image, then its shared image.
+    // Apply supplies the fallback for accounts without a synced wallpaper.
     function backdrop(screen) {
         const c = GreeterConfig;
         const w = Settings.data.wallpaper;
         const own = w.perScreen && screen ? (w.screens ?? {})[screen] : "";
         const userWall = Paths.expand(own || w.current || "");
         const liveOk = w.live ?? true;
-        const blur = c.present ? c.blur : 1, dim = c.present ? c.dim : 0.25;
-        if (c.present && c.wallpaperMode !== "" && !(c.fromDesktop && userWall)) {
+        const blur = c.present ? c.blur : 0, dim = c.present ? c.dim : 0.25;
+        if (w.solid)
+            return { color: w.solidColor || String(Theme.bg), still: "", live: "", fill: "crop", blur: 0, dim: dim, speed: 1 };
+        if (c.present && c.wallpaperMode !== "" && !userWall) {
             if (c.wallpaperMode === "color")
                 return { color: c.color || String(Theme.bg), still: "", live: "", fill: c.fillMode, blur: 0, dim: dim, speed: 1 };
             // a video comes as its still plus `live`; a GIF is both at once
@@ -610,7 +624,7 @@ Singleton {
             still: isVideo(userWall) ? userWall + ".jpg" : userWall,
             live: liveOk && isAnimated(userWall) ? userWall : "",
             fill: w.fillMode || "crop",
-            blur: blur,
+            blur: 0,
             dim: dim,
             speed: w.liveSpeed || 1
         };
@@ -623,14 +637,21 @@ Singleton {
         } catch (e) {
             return;
         }
+        // Older sync files omit these flags. Never inherit them from the previous user.
+        setKey(Settings.data.wallpaper, "solid", false);
+        setKey(Settings.data.wallpaper, "perScreen", false);
         for (const section of ["general", "appearance", "wallpaper", "keyboard", "apps"]) {
             const target = Settings.data[section];
             const src = data[section];
             if (!target || !src)
                 continue;
-            for (const k in src)
+            for (const k in src) {
+                if (section === "appearance" && ["fontFamily", "monoFamily", "mode"].includes(k))
+                    continue;
                 setKey(target, k, src[k]);
+            }
         }
+        setKey(Settings.data.appearance, "mode", "dark");
         baseUiScale = data.appearance?.uiScale ?? 1;
         applyOverrides();
     }

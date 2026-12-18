@@ -11,10 +11,10 @@ Rectangle {
 
     implicitWidth: inner.childrenRect.width + padding * 2
     implicitHeight: inner.childrenRect.height + padding * 2
-    radius: Theme.rLg
-    color: Theme.alpha(Theme.surface, 0.72)
+    radius: 24
+    color: Theme.alpha(Theme.surfaceHigh, 0.94)
     border.width: 1
-    border.color: Theme.alpha(Theme.border, 0.5)
+    border.color: Theme.surfaceStroke
 
     Item {
         id: inner

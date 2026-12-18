@@ -13,8 +13,13 @@ Item {
     // the first frame is up, so it can fade in over the still
     property bool started: false
 
-    // the url arrives after creation (the Loader binds it), so start playing then
-    onUrlChanged: if (url) player.play()
+    // Position can advance before the decoder produces a usable picture.
+    Connections {
+        target: out.videoSink
+        function onVideoFrameChanged() {
+            root.started = player.hasVideo && out.sourceRect.width > 0 && player.error === MediaPlayer.NoError;
+        }
+    }
 
     MediaPlayer {
         id: player
@@ -22,9 +27,17 @@ Item {
         loops: MediaPlayer.Infinite
         playbackRate: Math.max(0.25, Math.min(2, root.speed))
         videoOutput: out
-        onPositionChanged: if (position > 0) root.started = true
-        onErrorOccurred: (error, errorString) => console.warn("[Greeter] live wallpaper:", errorString, root.url)
-        Component.onCompleted: if (root.url) play()
+        // The loader assigns the URL after construction. Wait until the
+        // player has received that source before requesting playback.
+        onSourceChanged: {
+            root.started = false;
+            if (source.toString())
+                play();
+        }
+        onErrorOccurred: (error, errorString) => {
+            root.started = false;
+            console.warn("[Greeter] live wallpaper:", errorString, root.url);
+        }
     }
     VideoOutput {
         id: out

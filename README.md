@@ -31,17 +31,17 @@
 
 ## 💃 About
 
-Flamenco Greeter is the login screen for [Flamenco Shell](https://github.com/niruxx/flamenco-shell). It's built from the same Theme, palettes, fonts and controls as the shell's lock screen, so logging in, locking and unlocking all look like one screen. It runs under [greetd](https://sr.ht/~kennylevinsen/greetd/) and follows the model of [DMS greeter](https://github.com/AvengeMedia/dank-greeter): a small [Quickshell](https://quickshell.org) UI inside a minimal compositor, plus one command that brings your theme across.
+Flamenco Greeter is the login screen for [Flamenco Shell](https://github.com/niruxx/flamenco-shell). It uses a dark Material 3 layout with Google Sans, a centered clock and a username-only sign-in area. It runs under [greetd](https://sr.ht/~kennylevinsen/greetd/) and follows the model of [DMS greeter](https://github.com/AvengeMedia/dank-greeter): a small [Quickshell](https://quickshell.org) UI inside a minimal compositor, plus one command that brings your theme across.
 
 <table>
   <tr>
     <td width="33%" valign="top">
       <h3>🎨 Your theme, at login</h3>
-      Palette, light or dark mode, accent, roundness, fonts, wallpaper and avatar, all taken from your Flamenco settings.
+      A dark login screen with your Flamenco wallpaper, avatar and accent.
     </td>
     <td width="33%" valign="top">
       <h3>🔒 One screen, everywhere</h3>
-      The same clock, avatar, password pill, motion and power row as the lock screen, using the shell's own components.
+      Select the username to switch accounts. Session and power controls sit at the lower left, with media at the lower right.
     </td>
     <td width="33%" valign="top">
       <h3>👆 Fingerprint ready</h3>
@@ -65,7 +65,7 @@ Flamenco Greeter is the login screen for [Flamenco Shell](https://github.com/nir
   <tr>
     <td width="33%" valign="top">
       <h3>🧩 Widgets</h3>
-      Press and hold the background to add a clock, calendar, weather, battery, system info or a note, and drag them anywhere.
+      Press and hold anywhere to add a clock, calendar, weather, battery, system info or a note, and drag them anywhere.
     </td>
     <td width="33%" valign="top">
       <h3>🩺 Never a black screen</h3>
@@ -161,15 +161,15 @@ Flamenco Greeter is the login screen for [Flamenco Shell](https://github.com/nir
 
 | | |
 |---|---|
-| 🎨 **Your theme** | Palette (including colors from your wallpaper via `matugen`), light/dark mode, accent, roundness, fonts, UI scale and animation speed all come from your Flamenco settings. |
-| 🔒 **Lock screen layout** | Clock, avatar, password pill with animated dots, a shake on a wrong password, and suspend, restart and power-off along the bottom. |
+| 🎨 **Your theme** | Palette (including colors from your wallpaper via `matugen`), accent, roundness, UI scale and animation speed all come from your Flamenco settings. |
+| 🔒 **Lock screen layout** | Centered clock, username, password field and power controls. The media player appears when an MPRIS player is available to the greeter. |
 | 👥 **Multiple users** | Picker with avatars, plus *Other user…* for typing a name. Each synced user brings their own palette and wallpaper, which cross-fade in. |
 | 🖥️ **Session chooser** | Every installed Wayland session, plus X11 sessions when `startx` is available. niri is preselected the first time. |
 | 🧠 **Remembers you** | The last user and session are preselected next time. Turn this off with `--no-save-username` / `--no-save-session`. |
 | ⌨️ **Your keyboard & cursor** | Layout, variant, options, repeat rate, numlock and cursor theme are applied to the greeter's compositor, so your password types the same as on the desktop. |
 | 👆 **Fingerprint** | With fprintd: the reader listens as soon as a user is picked, "Scan your finger on the reader" appears, and a typed password goes in as soon as the current scan ends. |
-| 🧩 **Widgets** | Press and hold the background to add a clock, calendar, weather, battery, system info or notes, then drag them into place. |
-| 🔗 **Lock & Login** | Everything you set in Flamenco Shell's Settings → Lock & Login and **Apply**: wallpaper or color, blur and dim, fonts, avatars, sessions, users, power buttons, fingerprint. |
+| 🧩 **Widgets** | Press and hold anywhere to add a clock, calendar, weather, battery, system info or notes, then drag them into place. |
+| 🔗 **Lock & Login** | Everything you set in Flamenco Shell's Settings → Lock & Login and **Apply**: wallpaper or color, blur and dim, text size, avatars, sessions, users, power buttons, fingerprint. |
 | 🎞️ **Live wallpapers** | A video or GIF wallpaper plays behind the login card, as on the desktop: muted, at the shell's speed, fading in over its still. |
 | 🩺 **Self-checks** | The UI is test-loaded before every start after an update; if it's broken, or keeps crashing, you get a text login with the reason. `flamenco-greeter doctor` explains the rest. |
 | 🔐 **Extra PAM prompts** | One-time codes, token PINs and lockout notices show up in the password field. |
@@ -226,12 +226,16 @@ If Flamenco Shell isn't at `/usr/share/flamenco-shell/shell`, pass its location:
 ### 1. Turn it on
 
 ```sh
-flamenco-greeter enable          # niri (default); or: enable hyprland | enable sway
+flamenco-greeter enable          # auto-detect, or specify niri, hyprland or sway
 ```
+
+With no argument, `enable` picks the first installed compositor in this order — niri, Hyprland, then sway. If none is installed, it leaves greetd unchanged. Use `flamenco-greeter enable hyprland`, for example, to prefer Hyprland.
+
+At startup, if the configured compositor is missing, the launcher tries the same list and skips any compositor-specific `-C` file. This also works with existing greetd configurations.
 
 This shows what it will write, asks before changing anything, then:
 
-- writes `/etc/greetd/config.toml` (backing up the old one) to start `flamenco-greeter --command niri` as the `greeter` user;
+- writes `/etc/greetd/config.toml` (backing up the old one) to start `flamenco-greeter --command <compositor>` as the `greeter` user;
 - makes greetd the display manager (`systemctl enable -f greetd`), replacing SDDM, GDM or similar;
 - offers fingerprint login if it finds a reader.
 
@@ -266,7 +270,7 @@ sudo usermod -aG greeter $USER                            # then log out and bac
 systemctl --user enable --now flamenco-greeter-sync.path
 ```
 
-From then on, every change you make in Flamenco Settings reaches the login screen by itself, with no password prompts: a new wallpaper (live ones included), a new profile picture, palette or font.
+From then on, every change you make in Flamenco Settings reaches the login screen by itself, with no password prompts: a new wallpaper (live ones included), a new profile picture, palette or text size.
 
 ### 3. Check everything
 
@@ -280,7 +284,7 @@ It should end with *Everything looks right*. Then reboot (or `sudo systemctl res
 
 | Settings page | On the login screen |
 |---|---|
-| **Appearance** | Palette (or colors from your wallpaper), dark/light mode, accent color, roundness, font, UI scale, animation speed |
+| **Appearance** | Palette (or colors from your wallpaper), accent color, roundness, UI scale, animation speed |
 | **Wallpaper** | The current wallpaper, **live ones playing** (videos, GIFs, at the same speed, muted); with *per screen* on, each screen's own; fill mode (crop, fit, stretch) |
 | **About** | Your profile picture (or `~/.face`) |
 | **Clock** | 24-hour or 12-hour time |
@@ -334,7 +338,7 @@ Flamenco Shell has a page for the login screen: **Settings → Lock & Login**. C
 |---|---|
 | Wallpaper: desktop, custom image or color | The background, with its fill mode |
 | Blur, dim | How blurred and how dark the background is (0 blur is a sharp wallpaper) |
-| Font, mono font, text size | The login screen's type |
+| Text size | The greeter uses Google Sans, falling back to Google Sans Flex or the system sans-serif font. |
 | Your picture | The avatar, for each user it was applied for |
 | Session picker, default session, hidden sessions | Whether the session chip shows, which session is preselected, which are left out |
 | User list, remember last user | A list of users or a name to type, and whether the last one is preselected |
@@ -343,9 +347,9 @@ Flamenco Shell has a page for the login screen: **Settings → Lock & Login**. C
 
 **What wins when both are set.** `flamenco-greeter sync` brings each user's *own* theme and wallpaper; Lock & Login sets the *login screen's*. So:
 
-- Colors: the selected user's synced theme when there is one, else the colors Apply sent.
-- Wallpaper: Lock & Login's custom image or color always. If it's set to *desktop*, the selected user's own synced wallpaper is used (so a live one plays, and per-screen ones show), falling back to the one Apply sent.
-- Fonts, text size, clock, and every option in the table: Lock & Login.
+- The greeter uses dark mode even when the desktop uses a light theme. Widgets use the dark palette from the synced theme or the applied dark colors.
+- The selected user’s synced Flamenco Shell wallpaper takes priority on both niri and Hyprland. The greeter uses the matching monitor’s wallpaper when available, then the shared desktop wallpaper. With no synced background, it uses the applied login background or the bundled artwork.
+- Lock & Login controls the text scale, clock format and available sign-in options.
 
 ### 🎞️ Live wallpapers
 
@@ -368,7 +372,9 @@ flamenco-greeter preview --from DIR      # a Lock & Login folder from somewhere 
 
 ## 🧩 Widgets
 
-**Press and hold** anywhere on the login screen's background (or on a widget) for a moment. A ring grows under the pointer, then the screen switches to editing:
+**Press and hold anywhere on the primary login screen for 0.6 seconds** to open the dark **Clock & widgets** editor.
+
+- **Style the main clock** with Google Sans (default), Rounded, Bold or Thin. Drag the clock and date together, or choose *Reset position* to center the time on the screen. Collapse the editor to reach items near the bottom.
 
 - **Add** a widget from the sheet at the bottom: **Clock** (analog), **Calendar**, **Weather**, **Battery**, **System** (host, OS, kernel, uptime) or **Note**.
 - **Move** a widget by dragging it; **remove** it with its ✕.
@@ -518,7 +524,7 @@ The greeter uses the shell's theme code directly, so the two should be updated t
 <details>
 <summary><b>Holding the background doesn't edit widgets</b></summary>
 
-Editing may be locked: `flamenco-greeter widgets unlock`. Holding only works on empty background or on a widget, not on the login card.
+Editing may be locked: `flamenco-greeter widgets unlock`. Hold still anywhere on the primary screen, including over the login card.
 </details>
 
 <details>

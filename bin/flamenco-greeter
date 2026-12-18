@@ -62,7 +62,8 @@ PAM_FPRINT = "auth       sufficient   pam_fprintd.so max-tries=1 timeout=10"
 FPRINT_BUS = "net.reactivated.Fprint"
 NIRI_OVERRIDES = ("/usr/share/greetd/flamenco-niri.kdl", "/etc/greetd/flamenco-niri.kdl")
 OTHER_DMS = ("sddm", "gdm", "lightdm", "ly", "lxdm", "xdm", "emptty", "cosmic-greeter", "plasmalogin", "lemurs")
-COMPOSITORS = ("niri", "hyprland", "sway")
+# In automatic selection order.
+COMPOSITORS = {"niri": ("niri",), "hyprland": ("start-hyprland", "Hyprland"), "sway": ("sway",)}
 
 # Settings sections the login screen reads. Everything else in the user's
 # settings.json (shortcuts, autostart, weather city…) stays in their home.
@@ -70,7 +71,7 @@ SYNCED_KEYS = {
     "general": ("use24h", "showSeconds", "avatar"),
     "appearance": None,  # all of it
     # live wallpapers (videos, GIFs) and one wallpaper per screen, as Flamenco Shell has them
-    "wallpaper": ("current", "fillMode", "live", "liveSpeed", "perScreen", "screens"),
+    "wallpaper": ("current", "solid", "solidColor", "fillMode", "live", "liveSpeed", "perScreen", "screens"),
     "keyboard": ("layout", "variant", "options", "model", "repeatDelay", "repeatRate", "numlock"),
     "apps": ("cursorTheme", "cursorSize"),
 }
@@ -542,6 +543,13 @@ def sway_config(base: str, qs_cmd: str, kb: dict) -> str:
     return "\n".join(lines) + "\n"
 
 
+def installed_compositor(preferred: str = "") -> str | None:
+    for name in dict.fromkeys((preferred, *COMPOSITORS)):
+        if any(shutil.which(binary) for binary in COMPOSITORS.get(name, ())):
+            return name
+    return None
+
+
 def cmd_launch(args: list[str]) -> int:
     compositor, base_cfg, path, cache, debug = "", "", None, DEFAULT_CACHE, False
     i = 0
@@ -584,9 +592,13 @@ def cmd_launch(args: list[str]) -> int:
     qs = qs_bin()
     if not qs:
         return text_login("Quickshell (qs) is not installed", cache)
-    compositor_bin = {"niri": "niri", "hyprland": "Hyprland", "sway": "sway"}[compositor]
-    if not shutil.which(compositor_bin) and not (compositor == "hyprland" and shutil.which("start-hyprland")):
-        return text_login(f"{compositor_bin} is not installed", cache)
+    selected = installed_compositor(compositor)
+    if not selected:
+        return text_login("no supported compositor found (install niri, Hyprland or sway)", cache)
+    if selected != compositor:
+        print(f"flamenco-greeter: {compositor} unavailable, using {selected}", file=sys.stderr)
+        compositor = selected
+        base_cfg = ""  # -C is specific to the configured compositor.
 
     crashes = recent_crashes(cache)
     if len(crashes) >= CRASH_LIMIT:
@@ -1055,11 +1067,11 @@ def cmd_widgets(args: list[str]) -> int:
     data.setdefault("locked", False)
     if action == "list":
         if not data["widgets"]:
-            print("No widgets yet. Press and hold the login screen's background to add some.")
+            print("No widgets yet. Press and hold anywhere on the login screen to add some.")
         for w in data["widgets"]:
             extra = w.get("config", {}).get("city") or w.get("config", {}).get("text", "")[:40]
             print(f"  {w['type']:<9} at {w['x']:.2f}, {w['y']:.2f}" + (f"  ({extra})" if extra else ""))
-        print("Editing is locked." if data["locked"] else "Editing: press and hold the background.")
+        print("Editing is locked." if data["locked"] else "Editing: press and hold anywhere on the login screen.")
         return 0
     if action in ("lock", "unlock"):
         data["locked"] = action == "lock"
@@ -1070,7 +1082,7 @@ def cmd_widgets(args: list[str]) -> int:
     if write_greeter_file(path, json.dumps(data, indent=2)) != 0:
         return die(f"couldn't write {path}")
     print({"lock": "Widget editing locked: holding the login screen does nothing now.",
-           "unlock": "Widget editing unlocked: press and hold the login screen's background to edit.",
+           "unlock": "Widget editing unlocked: press and hold anywhere on the login screen to edit.",
            "reset": "All login-screen widgets removed."}[action])
     print("Takes effect at the next login screen.")
     return 0
@@ -1079,7 +1091,9 @@ def cmd_widgets(args: list[str]) -> int:
 # ── enable / preview / doctor ──
 
 def cmd_enable(args: list[str]) -> int:
-    compositor = args[0] if args else "niri"
+    compositor = args[0] if args else installed_compositor()
+    if compositor is None:
+        return die("install niri, Hyprland or sway before enabling the greeter")
     if compositor not in COMPOSITORS:
         return die(f"compositor must be one of: {', '.join(COMPOSITORS)}")
     exe = "/usr/bin/flamenco-greeter" if Path("/usr/bin/flamenco-greeter").exists() else str(SELF)
@@ -1151,7 +1165,7 @@ def cmd_preview(args: list[str]) -> int:
                 if not wall.is_file():
                     return die(f"no such wallpaper: {wall}")
                 name = copy_wallpaper(wall, slot, "preview-wallpaper", [])
-                data.setdefault("wallpaper", {})["current"] = str(slot / name)
+                data.setdefault("wallpaper", {}).update(current=str(slot / name), perScreen=False, solid=False)
             (slot / "settings.json").write_text(json.dumps(data, indent=2))
         (cache / "state").mkdir()
         (cache / "state" / "memory.json").write_text(json.dumps({"lastUser": user}))
@@ -1328,14 +1342,16 @@ def check_dependencies(r: Report, conf: dict):
     else:
         r.err("Quickshell (qs) is not installed", "sudo pacman -S quickshell")
 
-    comp = conf.get("compositor") or "niri"
-    binary = {"niri": "niri", "hyprland": "Hyprland", "sway": "sway"}.get(comp, comp)
-    if shutil.which(binary) or (comp == "hyprland" and shutil.which("start-hyprland")):
+    preferred = conf.get("compositor")
+    comp = installed_compositor(preferred or "")
+    if comp:
+        if preferred and preferred != comp:
+            r.info(f"{preferred} unavailable, using {comp} without -C")
+        binary = "Hyprland" if comp == "hyprland" else comp
         ver = tool_version([binary, "--version"]) or pkg_version(binary.lower())
         r.ok(f"{binary} {ver} (the compositor the greeter runs in)".replace("  ", " "))
     else:
-        r.err(f"{binary} is not installed, but greetd is set to start the greeter in it",
-              f"install {binary.lower()}, or change --command in {GREETD_CONFIG}")
+        r.err("no supported compositor found", "install niri, Hyprland or sway")
 
     r.ok(f"Python {sys.version.split()[0]}")
     if qt_module("QtMultimedia") is False:
@@ -1625,11 +1641,11 @@ def check_login_settings(r: Report, cache: Path):
 
 def check_compositor(r: Report, opts: dict, cache: Path, qml: Path):
     r.section("Compositor and display")
-    comp = opts.get("compositor") or "niri"
+    comp = installed_compositor(opts.get("compositor") or "")
     settings = read_json(cache / "config" / "flamenco" / "settings.json") if can_read(cache) else {}
     kb = settings.get("keyboard") or {}
     base = ""
-    if opts.get("config"):
+    if opts.get("config") and comp == opts.get("compositor"):
         try:
             base = Path(opts["config"]).read_text()
         except OSError:
@@ -1706,7 +1722,7 @@ def check_history(r: Report, opts: dict, cache: Path):
             pass
     else:
         r.info("can't read the crash history (run with sudo)")
-    comp = opts.get("compositor") or "niri"
+    comp = installed_compositor(opts.get("compositor") or "") or opts.get("compositor") or "niri"
     lines = journal_lines(["-b", "-t", f"flamenco-greeter/{comp}", "-n", "400"])
     if lines is None:
         r.info("the greeter's log needs root: run `sudo flamenco-greeter doctor` to include it")

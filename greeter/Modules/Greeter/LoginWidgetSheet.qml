@@ -9,6 +9,8 @@ Rectangle {
     id: root
 
     property bool open: false
+    property bool expanded: true
+    onOpenChanged: if (open) expanded = true
     signal done
 
     implicitWidth: col.implicitWidth + Theme.sp5 * 2
@@ -29,22 +31,27 @@ Rectangle {
         spacing: Theme.sp3
 
         RowLayout {
-            Layout.preferredWidth: tiles.implicitWidth
+            Layout.preferredWidth: 616
             spacing: Theme.sp3
             ColumnLayout {
                 spacing: 0
                 FText {
-                    text: "Widgets"
+                    text: "Clock & widgets"
                     font.pixelSize: Theme.fsXl
                     font.weight: Font.Bold
                 }
                 FText {
-                    text: "Drag to move · ✕ to remove · Esc when done"
+                    text: "Drag the clock or a widget to move it"
                     dim: true
                     font.pixelSize: Theme.fsSm
                 }
             }
             Item { Layout.fillWidth: true }
+            FButton {
+                text: root.expanded ? "Collapse" : "Expand"
+                icon: root.expanded ? "expand_more" : "expand_less"
+                onClicked: root.expanded = !root.expanded
+            }
             FButton {
                 text: "Done"
                 icon: "check"
@@ -53,7 +60,38 @@ Rectangle {
         }
 
         RowLayout {
+            visible: root.expanded
+            spacing: Theme.sp2
+            FText { text: "Clock style"; font.weight: Font.Medium }
+            Repeater {
+                model: ["Google Sans", "Rounded", "Bold", "Thin"]
+                Rectangle {
+                    id: choice
+                    required property string modelData
+                    readonly property bool selected: GreeterWidgets.clockStyle === modelData
+                    implicitWidth: modelData === "Google Sans" ? 112 : 76
+                    implicitHeight: 38
+                    radius: 19
+                    color: selected ? Theme.accent : Theme.surfaceHigh
+                    FText {
+                        anchors.centerIn: parent
+                        text: choice.modelData
+                        color: choice.selected ? Theme.onAccent : Theme.text
+                    }
+                    StateLayer { onClicked: GreeterWidgets.styleClock(choice.modelData) }
+                }
+            }
+            Item { Layout.fillWidth: true }
+            FButton {
+                text: "Reset position"
+                icon: "restart_alt"
+                onClicked: GreeterWidgets.moveClock(0.5, 0.5)
+            }
+        }
+
+        RowLayout {
             id: tiles
+            visible: root.expanded
             spacing: Theme.sp2
 
             Repeater {
