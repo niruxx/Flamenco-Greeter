@@ -1,5 +1,5 @@
 Name:           flamenco-greeter
-Version:        0.4.0
+Version:        1.0.0~rc1
 Release:        1%{?dist}
 Summary:        greetd login screen for Flamenco Shell
 License:        Unknown

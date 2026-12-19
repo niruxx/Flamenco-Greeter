@@ -1,4 +1,5 @@
 import QtQuick
+import Quickshell.Io
 import qs.Commons
 import qs.Services
 import qs.Widgets
@@ -8,8 +9,24 @@ import qs.Widgets
 Item {
     id: root
 
+    required property real sideWidth
     property bool editing: false
     signal holdToEdit
+
+    // Recreate the sampler only when the set of requested counters changes.
+    readonly property string counters: ["resources", "network", "storage"].filter(t => GreeterWidgets.has(t)).join(" ")
+    Instantiator {
+        model: root.visible && root.counters ? [root.counters] : []
+        delegate: Process {
+            required property string modelData
+            command: [Greeter.bin, "widget-metrics"].concat(modelData.split(" "))
+            running: true
+            stdout: SplitParser {
+                onRead: line => GreeterWidgets.metrics = JSON.parse(line)
+            }
+            onExited: GreeterWidgets.metrics = ({})
+        }
+    }
 
     readonly property int margin: 24
     function clampX(x, w) { return Math.max(margin, Math.min(width - w - margin, x)); }
@@ -21,6 +38,9 @@ Item {
             weather: weatherC,
             battery: batteryC,
             system: systemC,
+            resources: monitorC,
+            network: monitorC,
+            storage: monitorC,
             note: noteC
         })
 
@@ -35,8 +55,13 @@ Item {
             required property int index
             readonly property var widget: GreeterWidgets.widgets[index] ?? null
 
-            width: body.item?.implicitWidth ?? 0
-            height: body.item?.implicitHeight ?? 0
+            readonly property int sizeIndex: widget?.config?.size ?? 0
+            readonly property real factor: Math.min(GreeterWidgets.factors[sizeIndex] ?? 1,
+                Math.max(1, (root.sideWidth - 2 * root.margin) / Math.max(1, body.width)),
+                Math.max(0, root.width - 2 * root.margin) / Math.max(1, body.width),
+                Math.max(0, root.height - 2 * root.margin) / Math.max(1, body.height))
+            width: body.width * factor
+            height: body.height * factor
             // centre at the saved fraction, kept on screen with room for the ✕ button
             readonly property real wantX: (widget?.x ?? 0.5) * root.width - width / 2
             readonly property real wantY: (widget?.y ?? 0.5) * root.height - height / 2
@@ -48,6 +73,8 @@ Item {
 
             Loader {
                 id: body
+                transformOrigin: Item.TopLeft
+                scale: slot.factor
                 sourceComponent: slot.widget ? root.components[slot.widget.type] ?? null : null
                 onLoaded: {
                     item.widget = Qt.binding(() => slot.widget);
@@ -93,17 +120,38 @@ Item {
                 }
             }
 
-            FIconButton {
+            Rectangle {
+                visible: root.editing && slot.widget !== null
+                anchors.left: parent.left
+                anchors.top: parent.top
+                anchors.margins: -14
+                width: sizeLabel.implicitWidth + 24
+                height: 30
+                radius: 15
+                color: Theme.accent
+                FText {
+                    id: sizeLabel
+                    anchors.centerIn: parent
+                    text: "↔  " + GreeterWidgets.sizes[slot.sizeIndex]
+                    color: Theme.onAccent
+                    font.pixelSize: 12
+                }
+                StateLayer {
+                    onClicked: GreeterWidgets.configure(slot.widget.id, "size", (slot.sizeIndex + 1) % GreeterWidgets.sizes.length)
+                }
+            }
+
+            Rectangle {
                 visible: root.editing
                 anchors.right: parent.right
                 anchors.top: parent.top
                 anchors.margins: -14
-                icon: "close"
-                size: 30
-                flat: false
+                width: 30
+                height: 30
+                radius: 15
                 color: Theme.error
-                iconColor: Theme.onAccent
-                onClicked: GreeterWidgets.remove(slot.widget.id)
+                GreeterIcon { anchors.centerIn: parent; icon: "close"; size: 18; color: Theme.onAccent }
+                StateLayer { onClicked: GreeterWidgets.remove(slot.widget.id) }
             }
         }
     }
@@ -113,5 +161,6 @@ Item {
     Component { id: weatherC; LoginWeatherWidget { widget: null } }
     Component { id: batteryC; LoginBatteryWidget { widget: null } }
     Component { id: systemC; LoginSystemWidget { widget: null } }
+    Component { id: monitorC; LoginMonitorWidget { widget: null } }
     Component { id: noteC; LoginNoteWidget { widget: null } }
 }

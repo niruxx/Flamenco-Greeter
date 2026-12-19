@@ -9,6 +9,7 @@ Rectangle {
     id: root
 
     property bool open: false
+    property int sizeIndex: 0
     property bool expanded: true
     onOpenChanged: if (open) expanded = true
     signal done
@@ -90,9 +91,37 @@ Rectangle {
         }
 
         RowLayout {
-            id: tiles
             visible: root.expanded
             spacing: Theme.sp2
+            FText { text: "Widget size"; font.weight: Font.Medium }
+            Repeater {
+                model: GreeterWidgets.sizes
+                Rectangle {
+                    id: option
+                    required property int index
+                    required property string modelData
+                    readonly property bool selected: root.sizeIndex === index
+                    implicitWidth: caption.implicitWidth + 32
+                    implicitHeight: 36
+                    radius: selected ? 18 : 12
+                    color: selected ? Theme.accent : Theme.surfaceHigh
+                    FText {
+                        id: caption
+                        anchors.centerIn: parent
+                        text: option.modelData
+                        color: option.selected ? Theme.onAccent : Theme.text
+                    }
+                    StateLayer { onClicked: root.sizeIndex = option.index }
+                }
+            }
+        }
+
+        GridLayout {
+            columns: 5
+            columnSpacing: Theme.sp2
+            rowSpacing: Theme.sp2
+            id: tiles
+            visible: root.expanded
 
             Repeater {
                 model: GreeterWidgets.catalog
@@ -103,8 +132,9 @@ Rectangle {
                     readonly property bool available: !(modelData.single && GreeterWidgets.has(modelData.type))
                                                       && (modelData.type !== "battery" || GreeterPower.hasBattery)
 
-                    implicitWidth: 96
-                    implicitHeight: 88
+                    Layout.fillWidth: true
+                    implicitWidth: 112
+                    implicitHeight: 74
                     radius: Theme.rMd
                     color: Theme.alpha(Theme.surfaceHigh, available ? 1 : 0.5)
                     opacity: available ? 1 : 0.45
@@ -112,7 +142,7 @@ Rectangle {
                     ColumnLayout {
                         anchors.centerIn: parent
                         spacing: Theme.sp1
-                        FIcon {
+                        GreeterIcon {
                             Layout.alignment: Qt.AlignHCenter
                             icon: tile.modelData.icon
                             size: 28
@@ -128,7 +158,7 @@ Rectangle {
 
                     StateLayer {
                         disabled: !tile.available
-                        onClicked: GreeterWidgets.add(tile.modelData.type)
+                        onClicked: GreeterWidgets.add(tile.modelData.type, { size: root.sizeIndex })
                     }
                 }
             }

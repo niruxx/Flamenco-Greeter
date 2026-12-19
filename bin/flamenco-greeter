@@ -46,7 +46,7 @@ import tempfile
 import time
 from pathlib import Path
 
-VERSION = "0.4.0"
+VERSION = "1.0.0-RC1"
 
 SELF = Path(__file__).resolve()
 DEFAULT_CACHE = Path("/var/cache/flamenco-greeter")
@@ -227,6 +227,9 @@ def list_sessions() -> list[dict]:
             e = parse_desktop(f)
             if not e.get("Name") or not e.get("Exec"):
                 continue
+            # Flamenco runs inside a compositor session.
+            if e["Name"].strip().casefold() == "flamenco shell":
+                continue
             if e.get("Hidden", "").lower() == "true" or e.get("NoDisplay", "").lower() == "true":
                 continue
             if (te := e.get("TryExec")) and not (shutil.which(te) or os.access(te, os.X_OK)):
@@ -251,14 +254,6 @@ def list_sessions() -> list[dict]:
                 "command": argv,
                 "env": env,
             })
-    if "flamenco-biri" not in seen and shutil.which("flamenco") and has_biri():
-        code, help_text, _ = run_out(["flamenco", "--help"], timeout=2)
-        if not code and "flamenco biri " in help_text:
-            out.append({"id": "flamenco-biri", "name": "Flamenco (Biri)", "type": "wayland",
-                        "comment": "Flamenco with a separate Biri profile",
-                        "command": ["flamenco", "biri", "session"],
-                        "env": ["XDG_SESSION_TYPE=wayland", "XDG_SESSION_DESKTOP=flamenco-biri",
-                                "XDG_CURRENT_DESKTOP=niri"]})
     return out
 
 
@@ -1059,6 +1054,112 @@ def text_login(reason: str, cache: Path) -> int:
     return 1
 
 
+# Read only the counters requested by visible login widgets. No privileged helpers.
+def sensor_text(path: Path) -> str:
+    try:
+        return path.read_text().strip()
+    except OSError:
+        return ""
+
+
+def temperature(directory: Path) -> float | None:
+    values = []
+    for path in directory.glob("temp*_input"):
+        raw = sensor_text(path)
+        if raw.isdigit() and 0 < int(raw) < 150000:
+            values.append(int(raw) / 1000)
+    return max(values, default=None)
+
+
+def gpu_readings(drm: Path) -> list[dict]:
+    readings = []
+    for card in sorted(drm.glob("card[0-9]*")):
+        if not card.name[4:].isdigit():
+            continue
+        device = card / "device"
+        busy = sensor_text(device / "gpu_busy_percent")
+        temps = [temperature(d) for d in (device / "hwmon").glob("hwmon*")]
+        temp = max((t for t in temps if t is not None), default=None)
+        if busy.isdigit() or temp is not None:
+            readings.append({"usage": int(busy) if busy.isdigit() else None, "temp": temp})
+    if shutil.which("nvidia-smi"):
+        code, output, _ = run_out(["nvidia-smi", "--query-gpu=utilization.gpu,temperature.gpu",
+                                   "--format=csv,noheader,nounits"], timeout=2)
+        if code == 0:
+            for line in output.splitlines():
+                fields = [int(v.strip()) if v.strip().isdigit() else None for v in line.split(",")]
+                if len(fields) == 2:
+                    readings.append({"usage": fields[0], "temp": fields[1]})
+    return readings
+
+
+def cpu_counters(proc: Path):
+    fields = sensor_text(proc / "stat").partition("\n")[0].split()[1:9]
+    if len(fields) < 4 or not all(v.isdigit() for v in fields):
+        return None
+    ticks = list(map(int, fields))
+    return sum(ticks), sum(ticks[3:5])
+
+
+def network_counters(proc: Path):
+    rx = tx = 0
+    found = False
+    for line in sensor_text(proc / "net/dev").splitlines():
+        name, _, counters = line.partition(":")
+        fields = counters.split()
+        if name.strip() != "lo" and len(fields) >= 9 and fields[0].isdigit() and fields[8].isdigit():
+            rx += int(fields[0])
+            tx += int(fields[8])
+            found = True
+    return (rx, tx) if found else None
+
+
+def widget_metrics(kinds, previous, proc=Path("/proc"), sys_class=Path("/sys/class")):
+    data = {}
+    if "resources" in kinds:
+        current = cpu_counters(proc)
+        last = previous.get("cpu")
+        previous["cpu"] = current
+        if current and last and current[0] > last[0]:
+            idle = (current[1] - last[1]) / (current[0] - last[0])
+            data["cpu"] = max(0, min(100, round(100 * (1 - idle))))
+        mem = dict(re.findall(r"^(MemTotal|MemAvailable):\s+(\d+)", sensor_text(proc / "meminfo"), re.M))
+        if "MemAvailable" in mem and int(mem.get("MemTotal", 0)):
+            data["ramTotal"] = int(mem["MemTotal"]) * 1024
+            data["ramUsed"] = data["ramTotal"] - int(mem["MemAvailable"]) * 1024
+        sensors = (sys_class / "hwmon").glob("hwmon*")
+        temps = [temperature(d) for d in sensors
+                 if sensor_text(d / "name") in ("coretemp", "k10temp", "zenpower", "cpu_thermal")]
+        data["cpuTemp"] = max((t for t in temps if t is not None), default=None)
+        data["gpus"] = gpu_readings(sys_class / "drm")
+    if "storage" in kinds:
+        try:
+            disk = shutil.disk_usage("/")
+            data.update(diskUsed=disk.used, diskTotal=disk.total)
+        except OSError:
+            pass
+    if "network" in kinds:
+        current = network_counters(proc)
+        now = time.monotonic()
+        last, then = previous.get("net", (None, now))
+        previous["net"] = current, now
+        if current and last and now > then:
+            for key, new, old in zip(("download", "upload"), current, last):
+                if new >= old:
+                    data[key] = (new - old) / (now - then)
+    return data
+
+
+def stream_metrics(kinds):
+    previous = {}
+    try:
+        while True:
+            print(json.dumps(widget_metrics(kinds, previous)), flush=True)
+            time.sleep(3)
+    except BrokenPipeError:
+        return 0
+
+
 # ── widgets ──
 
 def write_greeter_file(path: Path, text: str) -> int:
@@ -1831,6 +1932,8 @@ def main() -> int:
         return cmd_preview(rest)
     if cmd in ("doctor", "check"):
         return cmd_doctor(rest)
+    if cmd == "widget-metrics":
+        return stream_metrics(rest)
     if cmd == "widgets":
         return cmd_widgets(rest)
     if cmd.startswith("-"):

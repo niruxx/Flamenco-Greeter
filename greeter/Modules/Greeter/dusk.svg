@@ -1,27 +1,17 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1344 756" width="1344" height="756">
   <defs>
-    <linearGradient id="sky" x2=".95" y2=".35">
-      <stop stop-color="#302337"/><stop offset=".3" stop-color="#32243a"/>
-      <stop offset=".66" stop-color="#bc6151"/><stop offset=".81" stop-color="#d39a65"/>
-      <stop offset="1" stop-color="#89947f"/>
-    </linearGradient>
-    <linearGradient id="ridge" x2=".7" y2=".65">
-      <stop stop-color="#43283f"/><stop offset=".48" stop-color="#39273d"/>
-      <stop offset=".78" stop-color="#4e6267"/><stop offset="1" stop-color="#293447"/>
-    </linearGradient>
-    <linearGradient id="valley" x2=".89" y2=".6">
-      <stop stop-color="#39253b"/><stop offset=".43" stop-color="#763f49"/>
-      <stop offset=".77" stop-color="#462f42"/><stop offset="1" stop-color="#292a3e"/>
-    </linearGradient>
-    <radialGradient id="sun" cx=".3" cy=".85" r=".75">
-      <stop stop-color="#e3ad70"/><stop offset=".38" stop-color="#b35e51"/>
-      <stop offset=".72" stop-color="#87434b"/><stop offset="1" stop-color="#492b40"/>
+    <radialGradient id="glow" cx=".82" cy=".35" r=".72">
+      <stop stop-color="#502484"/><stop offset=".6" stop-color="#1c102e"/><stop offset="1" stop-color="#07060a"/>
     </radialGradient>
+    <linearGradient id="fold" x2=".95" y2=".35">
+      <stop stop-color="#09070e"/><stop offset=".55" stop-color="#231334"/><stop offset="1" stop-color="#864ec9"/>
+    </linearGradient>
+    <linearGradient id="edge" x2=".7" y2=".8">
+      <stop stop-color="#7948bf"/><stop offset=".55" stop-color="#28173d"/><stop offset="1" stop-color="#08060c"/>
+    </linearGradient>
   </defs>
-  <rect width="1344" height="756" fill="url(#sky)"/>
-  <path fill="#ac554d" opacity=".52" d="M800 0H1060Q1060 225 767 220Z"/>
-  <path fill="url(#ridge)" d="M0 163C415 115 166 380 544 393S795 299 1000 412S1160 285 1344 328V756H0Z"/>
-  <path fill="url(#valley)" d="M0 172C409 125 180 415 509 398S836 333 980 531S1230 532 1344 558V756H0Z"/>
-  <path fill="url(#sun)" d="M0 372C287 325 256 350 360 418S657 446 670 544L423 756H0Z"/>
-  <path fill="#edb371" opacity=".28" d="M174 756Q234 498 393 541T610 528L420 756Z"/>
+  <rect width="1344" height="756" fill="url(#glow)"/>
+  <path fill="url(#fold)" d="M0 756C320 390 895 788 1156 278Q1250 85 1344 78V756Z"/>
+  <path fill="url(#edge)" d="M0 310C355 361 214 810 795 604S1160 290 1344 345V756H0Z"/>
+  <path fill="#08060c" opacity=".52" d="M0 420C292 470 197 765 650 756H0Z"/>
 </svg>

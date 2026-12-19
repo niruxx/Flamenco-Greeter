@@ -17,7 +17,7 @@ Rectangle {
         width: 120; height: 120
         radius: 16
         color: Theme.accentContainer
-        FIcon { anchors.centerIn: parent; icon: "music_note"; color: Theme.onAccentContainer; size: 36 }
+        GreeterIcon { anchors.centerIn: parent; icon: "music_note"; color: Theme.onAccentContainer; size: 36 }
         Image {
             anchors.fill: parent
             source: media.player?.trackArtUrl ?? ""
@@ -45,19 +45,14 @@ Rectangle {
             color: Theme.textDim
             font.pixelSize: 14
         }
-        Item {
+        FSeekBar {
             width: parent.width
             height: 18
-            Rectangle {
-                anchors.verticalCenter: parent.verticalCenter
-                width: parent.width; height: 5; radius: 3
-                color: Theme.surfaceHighest
-                Rectangle {
-                    height: parent.height; radius: 3
-                    color: Theme.accent
-                    width: media.player?.length > 0 ? parent.width * Math.min(1, Math.max(0, media.player.position / media.player.length)) : 0
-                }
-            }
+            motionArea: "lock"
+            length: Math.max(0, media.player?.length ?? 0)
+            position: length > 0 ? media.player.position : 0
+            playing: length > 0 && !!media.player?.isPlaying
+            seekable: false
         }
         Timer {
             running: media.visible && !!media.player?.isPlaying
@@ -78,7 +73,7 @@ Rectangle {
                     height: 48
                     radius: index === 1 && media.player?.isPlaying ? 16 : 24
                     color: index === 1 ? Theme.accent : "transparent"
-                    FIcon {
+                    GreeterIcon {
                         anchors.centerIn: parent
                         icon: button.modelData
                         size: 24

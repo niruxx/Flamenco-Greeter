@@ -63,15 +63,17 @@ class BiriTests(unittest.TestCase):
                     self.assertEqual(str(override) in render("", "true", {}, None), supported)
                     self.assertNotIn(str(override), render("", "true", {}, None, overrides=False))
 
-    def test_session_requires_both_programs(self):
+    def test_only_installed_desktop_sessions(self):
         sessions = launcher["list_sessions"]
-        for supported in (False, True):
-            with patch.dict(sessions.__globals__, session_dirs=lambda: [], has_biri=lambda: supported,
-                            run_out=lambda *a, **kw: (0, "flamenco biri init", "")), patch("shutil.which", return_value="flamenco"):
-                result = sessions()
-                self.assertEqual(bool(result), supported)
-                if supported:
-                    self.assertEqual(result[0]["command"], ["flamenco", "biri", "session"])
+        with tempfile.TemporaryDirectory() as tmp, patch.dict(
+            sessions.__globals__, session_dirs=lambda: [(Path(tmp), "wayland")],
+            has_biri=lambda: True, run_out=lambda *a, **kw: (0, "flamenco biri init", "")
+        ), patch("shutil.which", return_value="flamenco"):
+            self.assertEqual(sessions(), [])
+            for sid, name in [("gnome", "GNOME"), ("niri", "Biri"), ("flamenco", "Flamenco Shell")]:
+                (Path(tmp) / f"{sid}.desktop").write_text(
+                    f"[Desktop Entry]\nName={name}\nExec={sid}\n")
+            self.assertEqual([s["name"] for s in sessions()], ["GNOME", "Biri"])
 
 
 if __name__ == "__main__":

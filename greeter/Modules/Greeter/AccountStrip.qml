@@ -31,7 +31,8 @@ Item {
                 radius: size * 0.32
                 name: slot.other ? "+" : slot.account?.name ?? ""
                 source: slot.other ? "" : Greeter.avatarFor(slot.account)
-                color: slot.current ? "#cedde6" : "#dac9bf"
+                color: slot.current ? "#e2ccff" : "#cec1dd"
+                foreground: "#3d205e"
                 Rectangle {
                     visible: slot.current
                     anchors.fill: parent
@@ -39,7 +40,7 @@ Item {
                     radius: 31
                     color: "transparent"
                     border.width: 2
-                    border.color: "#ffb69e"
+                    border.color: "#c79aff"
                 }
                 Rectangle {
                     visible: slot.current
@@ -48,9 +49,9 @@ Item {
                     width: 24
                     height: 24
                     radius: 12
-                    color: "#ffc4ac"
-                    border.color: "#70463e"
-                    FIcon { anchors.centerIn: parent; icon: "check"; size: 14; color: "#48241e" }
+                    color: "#d1adff"
+                    border.color: "#56357b"
+                    GreeterIcon { anchors.centerIn: parent; icon: "check"; size: 14; color: "#32164d" }
                 }
             }
             Column {
@@ -64,7 +65,7 @@ Item {
                     text: slot.other ? "Other user…" : slot.account?.realName || slot.account?.name || ""
                     font.pixelSize: slot.current ? 14 : 12
                     font.weight: Font.Medium
-                    color: "#fff0eb"
+                    color: "#f7efff"
                 }
                 FText {
                     width: parent.width
@@ -72,7 +73,7 @@ Item {
                     elide: Text.ElideRight
                     text: slot.other ? "" : "@" + (slot.account?.name ?? "")
                     font.pixelSize: slot.current ? 11 : 10
-                    color: "#d6fff0eb"
+                    color: "#d6f7efff"
                 }
             }
             MouseArea {

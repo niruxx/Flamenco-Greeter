@@ -30,6 +30,10 @@ Singleton {
         save();
     }
 
+    readonly property var sizes: ["Standard", "Large", "Extra large"]
+    readonly property var factors: [1, 1.3, 1.6]
+    property var metrics: ({})
+
     // single: only one on screen at a time (they show the same thing)
     readonly property var catalog: [
         { type: "clock", name: "Clock", icon: "schedule", single: true },
@@ -37,6 +41,9 @@ Singleton {
         { type: "weather", name: "Weather", icon: "partly_cloudy_day", single: true },
         { type: "battery", name: "Battery", icon: "battery_full", single: true },
         { type: "system", name: "System", icon: "computer", single: true },
+        { type: "resources", name: "Resources", icon: "memory", single: true },
+        { type: "network", name: "Network", icon: "swap_vert", single: true },
+        { type: "storage", name: "Storage", icon: "hard_drive", single: true },
         { type: "note", name: "Note", icon: "sticky_note_2", single: false }
     ]
 
@@ -52,7 +59,9 @@ Singleton {
     readonly property var slots: [[0.84, 0.32], [0.16, 0.46], [0.16, 0.68], [0.84, 0.68], [0.16, 0.5], [0.84, 0.5], [0.5, 0.86]]
 
     function add(type, config) {
-        const free = slots.find(s => !widgets.some(w => Math.hypot(w.x - s[0], w.y - s[1]) < 0.12)) ?? [0.5, 0.5];
+        const candidates = type === "resources" ? [[0.16, 0.54], [0.84, 0.45], ...slots]
+            : ["network", "storage"].includes(type) ? [[0.84, 0.32], [0.84, 0.56], ...slots] : slots;
+        const free = candidates.find(s => !widgets.some(w => Math.hypot(w.x - s[0], w.y - s[1]) < 0.12)) ?? [0.5, 0.5];
         const w = {
             id: Date.now().toString(36) + Math.floor(Math.random() * 1e4).toString(36),
             type: type,

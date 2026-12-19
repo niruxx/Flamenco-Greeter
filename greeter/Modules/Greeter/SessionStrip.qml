@@ -6,22 +6,23 @@ Rectangle {
     id: strip
     signal openMenu()
     signal selected()
-    radius: height / 2
-    color: "#20ffffff"
-    border.color: "#30ffffff"
+    radius: 18
+    color: "#292334"
+
     Row {
-        x: 10
-        anchors.verticalCenter: parent.verticalCenter
-        spacing: 5
-        FIcon { icon: "desktop_windows"; size: 14; color: "#ffede6" }
+        x: 14
+        height: parent.height
+        spacing: 6
+        GreeterIcon { height: strip.height; icon: "desktop_windows"; size: 17; color: "#d6baff" }
         FText {
-            width: strip.width - shortcuts.width - 60
-            text: "Session: " + (Greeter.session?.name ?? "Default")
+            height: strip.height
+            width: strip.width - shortcuts.width - 72
+            text: Greeter.session?.name ?? "Default session"
             elide: Text.ElideRight
-            font.pixelSize: 10
-            color: "#ffede6"
+            font.pixelSize: 13
+            color: "#f4ecff"
         }
-        FIcon { icon: "expand_more"; size: 14; color: "#ffede6" }
+        GreeterIcon { height: strip.height; icon: "expand_more"; size: 18; color: "#d6baff" }
     }
     MouseArea {
         anchors.fill: parent
@@ -31,27 +32,32 @@ Rectangle {
     Row {
         id: shortcuts
         anchors.right: parent.right
-        anchors.rightMargin: 8
+        anchors.rightMargin: 5
         anchors.verticalCenter: parent.verticalCenter
-        spacing: 5
+        spacing: 4
         Repeater {
+            id: shortcutsCount
             model: Greeter.sessions.slice(0, 3)
             delegate: Rectangle {
                 required property int index
                 required property var modelData
-                width: label.width + 13
-                height: 18
-                radius: 9
-                border.color: "#30ffffff"
-                color: index === Greeter.sessionIndex ? "#35ffffff" : "#10000000"
+                readonly property bool active: index === Greeter.sessionIndex
+                width: Math.min(label.implicitWidth + 24, 204 / Math.max(1, shortcutsCount.count))
+                height: 28
+                radius: active ? 14 : 9
+                color: active ? "#d7bcff" : "#40354f"
                 FText {
                     id: label
-                    anchors.centerIn: parent
+                    anchors.fill: parent
+                    anchors.leftMargin: 6
+                    anchors.rightMargin: 6
+                    horizontalAlignment: Text.AlignHCenter
+                    verticalAlignment: Text.AlignVCenter
                     text: parent.modelData.name
-                    width: Math.min(implicitWidth, 44)
                     elide: Text.ElideRight
-                    font.pixelSize: 9
-                    color: "#ffede6"
+                    font.pixelSize: 12
+                    font.weight: Font.Medium
+                    color: parent.active ? "#321651" : "#f4ecff"
                 }
                 StateLayer {
                     onClicked: {
@@ -60,12 +66,6 @@ Rectangle {
                     }
                 }
             }
-        }
-        FIcon {
-            anchors.verticalCenter: parent.verticalCenter
-            icon: Greeter.session?.type === "x11" ? "tv" : "language"
-            size: 16
-            color: "#ddffffff"
         }
     }
 }

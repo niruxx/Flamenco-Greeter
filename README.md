@@ -7,7 +7,7 @@
 </picture>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-0.4.0-E8466F?style=for-the-badge" alt="Version 0.4.0">
+  <img src="https://img.shields.io/badge/version-1.0.0--RC1-E8466F?style=for-the-badge" alt="Version 1.0.0-RC1">
   <img src="https://img.shields.io/badge/greetd-greeter-FFB867?style=for-the-badge" alt="greetd greeter">
   <img src="https://img.shields.io/badge/Quickshell-0.3.2-FF5722?style=for-the-badge&logo=qt&logoColor=white" alt="Quickshell 0.3.2">
   <img src="https://img.shields.io/badge/Material%20Design-3-6750A4?style=for-the-badge&logo=materialdesign&logoColor=white" alt="Material Design 3">
@@ -190,7 +190,7 @@ Every release is kept under [`History Builds/`](History%20Builds), one folder pe
 
 ```sh
 sudo pacman -S --needed greetd quickshell niri   # if not installed yet
-sudo pacman -U "History Builds/flamenco-greeter-0.4.0-1/flamenco-greeter-0.4.0-1-any.pkg.tar.zst"
+sudo pacman -U "History Builds/flamenco-greeter-1.0.0rc1-1/flamenco-greeter-1.0.0rc1-1-any.pkg.tar.zst"
 ```
 
 Pacman's systemd hooks create the `greeter` user and the `/var/cache/flamenco-greeter` data folder automatically.
@@ -295,7 +295,7 @@ Nothing else is copied. Shortcuts, autostart entries, your weather city and the 
 
 ### Biri sessions
 
-When the installed Biri and Flamenco Shell support the integration, the session picker offers **Flamenco (Biri)**. The first login creates a separate `~/.config/biri/config.kdl` for the desktop. Select the usual niri session to return to your niri configuration.
+Choose the installed Biri or niri session in the picker. Flamenco Shell runs inside the compositor session.
 
 The login screen still uses `--command niri`. It can load an optional system-wide [Biri override](examples/flamenco-biri.kdl) from `/etc/greetd/flamenco-biri.kdl` after the common niri overrides. The example enables accent tinting and includes commented examples for a vignette, isolated output and per-device keyboard layouts. Standard niri skips this file. Run `flamenco-greeter doctor` to check detection and configuration before logging out. If validation fails, the greeter retries with the basic configuration.
 
@@ -382,8 +382,10 @@ flamenco-greeter preview --from DIR      # a Lock & Login folder from somewhere 
 
 - **Style the main clock** with Google Sans (default), Rounded, Bold or Thin. Drag the clock and date together, or choose *Reset position* to center the time on the screen. Collapse the editor to reach items near the bottom.
 
-- **Add** a widget from the sheet at the bottom: **Clock** (analog), **Calendar**, **Weather**, **Battery**, **System** (host, OS, kernel, uptime) or **Note**.
-- **Move** a widget by dragging it; **remove** it with its ✕.
+- **Add** a widget by selecting **Standard**, **Large** or **Extra large**, then choosing Clock, Calendar, Weather, Battery, System, Resources, Network, Storage or Note.
+- **Resize** an existing widget by tapping its size badge. Drag to move it or use ✕ to remove it. Larger sizes adapt to the space beside the login card.
+- **Resources** shows CPU usage, GPU usage per detected device, CPU and GPU temperatures in °C, and RAM usage. A dash means a reading is unavailable or waiting for the next sample. Sensors depend on driver support and greeter permissions. GPU usage comes from Linux DRM busy counters or NVIDIA’s optional `nvidia-smi`.
+- **Network** shows combined download and upload rates across non-loopback interfaces. **Storage** shows space used on the root filesystem. The monitor samples every three seconds while these widgets are present.
 - **Set up** the Weather widget by typing a city right on it (°C/°F with the thermometer button), and write a Note in place.
 - **Finish** with *Done*, <kbd>Esc</kbd>, or a click on an empty spot.
 
@@ -472,7 +474,7 @@ It checks everything the login screen depends on, groups the results, and puts t
 An example from a machine where an update broke the interface and an old display manager was left enabled:
 
 ```text
-Flamenco Greeter 0.4.0 · doctor (as root)
+Flamenco Greeter 1.0.0-RC1 · doctor (as root)
 
 [✓] Dependencies
     ✓ greetd 0.10.3

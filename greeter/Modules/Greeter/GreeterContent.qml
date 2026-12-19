@@ -108,6 +108,7 @@ Item {
     }
 
     LoginWidgetLayer {
+        sideWidth: (width - card.width * root.unit) / 2
         z: root.editing ? 2 : 0
         anchors.fill: parent
         visible: root.primary
@@ -116,9 +117,12 @@ Item {
         onHoldToEdit: root.startEditing()
     }
 
-    readonly property real unit: Math.min(width / 1344, height / 756)
-    readonly property color ink: "#ffece6"
-    readonly property color muted: "#ccffede7"
+    // Preserve the 1080p layout and let Qt handle high-density output scaling.
+    // On unscaled large outputs allow up to 2x, including the compositor scale.
+    readonly property real unit: Math.min(width / 1344, height / 756,
+                                          Math.max(1, 2 / Screen.devicePixelRatio))
+    readonly property color ink: "#f6efff"
+    readonly property color muted: "#ddd8cce7"
     readonly property string protocol: Greeter.session?.type === "x11" ? "X11" : "Wayland"
 
     function toggleMenu(which) {
@@ -188,7 +192,7 @@ Item {
                     anchors.centerIn: parent
                     spacing: 6
                     FText { text: Qt.formatDate(Time.now, "dddd, MMM d") + (Weather.ready ? " •" : ""); color: root.ink; font.pixelSize: 13; font.weight: Font.Medium }
-                    FIcon { visible: Weather.ready; icon: Weather.icon; color: "#a2bcff"; size: 16 }
+                    GreeterIcon { visible: Weather.ready; icon: Weather.icon; color: "#d1adff"; size: 16 }
                     FText {
                         visible: Weather.ready
                         text: Math.round(Weather.temp) + Weather.unit + " " + Weather.description
@@ -250,24 +254,26 @@ Item {
             width: 436
             height: 545
             anchors.centerIn: parent
-            radius: 23
-            color: status.highContrast ? "#221921" : "#84302630"
-            border.color: "#42fff4ef"
-            Repeater {
-                model: 3
-                Rectangle {
-                    required property int index
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    y: 63 - width / 2
-                    width: 48 + 11 * index
-                    height: width
-                    radius: width / 2
-                    color: index === 0 ? "#12ffffff" : "transparent"
-                    border.color: "#ffb6a1"
-                    opacity: 0.36 - index * 0.12
+            radius: 40
+            color: status.highContrast ? "#09070e" : "#f0120e19"
+            border.color: "#524e4164"
+            Rectangle {
+                anchors.horizontalCenter: parent.horizontalCenter
+                y: 26
+                width: 80
+                height: 68
+                radius: 26
+                rotation: -12
+                color: "#503278"
+                GreeterIcon {
+                    anchors.centerIn: parent
+                    rotation: 12
+                    icon: "lock"
+                    size: 32
+                    fill: 1
+                    color: "#ecdfff"
                 }
             }
-            FIcon { anchors.horizontalCenter: parent.horizontalCenter; y: 49; icon: "lock_open"; size: 27; color: "#ffc5ae" }
             FText {
                 anchors.horizontalCenter: parent.horizontalCenter
                 y: 109
@@ -279,8 +285,8 @@ Item {
             FText {
                 anchors.horizontalCenter: parent.horizontalCenter
                 y: 147
-                text: Greeter.manualUser ? "Enter username and password to unlock" : "Select session & enter password to unlock"
-                font.pixelSize: 11
+                text: Greeter.manualUser ? "Enter username and password to unlock" : "Choose a session and enter your password"
+                font.pixelSize: 13
                 color: root.muted
             }
             AccountStrip {
@@ -300,7 +306,7 @@ Item {
                 height: 42
                 radius: 21
                 color: "#20ffffff"
-                border.color: nameInput.activeFocus ? "#ee947d" : "#40ffffff"
+                border.color: nameInput.activeFocus ? "#c79aff" : "#40ffffff"
                 TextInput {
                     id: nameInput
                     cursorDelegate: root.caret
@@ -336,9 +342,9 @@ Item {
             SessionStrip {
                 visible: Greeter.sessions.length > 0 && GreeterConfig.sessionPicker
                 x: 28
-                y: 343
+                y: 334
                 width: 380
-                height: 28
+                height: 38
                 onOpenMenu: root.toggleMenu("sessions")
                 onSelected: root.returnToPassword()
             }
@@ -351,17 +357,17 @@ Item {
                 radius: 21
                 color: "#20ffffff"
                 border.width: 2
-                border.color: Greeter.errorText ? "#ff736c" : input.activeFocus ? "#ed947d" : "#55ffffff"
+                border.color: Greeter.errorText ? "#ff736c" : input.activeFocus ? "#c79aff" : "#55ffffff"
                 Rectangle {
                     anchors.fill: parent
                     anchors.margins: -4
                     radius: 25
                     color: "transparent"
                     border.width: 4
-                    border.color: "#30ed947d"
+                    border.color: "#30c79aff"
                     visible: input.activeFocus
                 }
-                FIcon { x: 14; anchors.verticalCenter: parent.verticalCenter; icon: "key"; size: 18; color: root.ink }
+                GreeterIcon { x: 14; anchors.verticalCenter: parent.verticalCenter; icon: "key"; size: 18; color: root.ink }
                 readonly property bool echo: Greeter.promptText !== "" && Greeter.promptEcho
                 // a password was entered mid-scan and goes in when the round ends
                 readonly property bool waiting: Greeter.scanning && Greeter.authenticating
@@ -444,14 +450,14 @@ Item {
                     anchors.rightMargin: 6
                     anchors.verticalCenter: parent.verticalCenter
                     spacing: 1
-                    FIcon {
+                    GreeterIcon {
                         icon: reveal.pressed ? "visibility_off" : "visibility"
                         width: 28; height: 32; size: 18
                         color: root.muted
                         visible: !field.echo
                         MouseArea { id: reveal; anchors.fill: parent; cursorShape: Qt.PointingHandCursor }
                     }
-                    FIcon { width: 28; height: 32; icon: "lock"; size: 17; color: root.muted }
+                    GreeterIcon { width: 28; height: 32; icon: "lock"; size: 17; color: root.muted }
                 }
                 FText {
                     anchors.fill: input
@@ -466,19 +472,22 @@ Item {
                 x: 27
                 y: 444
                 width: 382
-                height: 40
-                radius: 20
-                color: "#e78670"
+                height: 46
+                radius: 23
+                color: "#ccaaff"
                 Row {
                     anchors.centerIn: parent
-                    spacing: 6
+                    height: parent.height
+                    spacing: 8
                     FText {
+                        height: parent.height
+                        verticalAlignment: Text.AlignVCenter
                         text: Greeter.authenticating ? "Checking…" : "Unlock Session"
-                        font.pixelSize: 12
+                        font.pixelSize: 14
                         font.weight: Font.Medium
-                        color: "#301713"
+                        color: "#2d1049"
                     }
-                    FIcon { icon: "arrow_forward"; size: 16; color: "#301713" }
+                    GreeterIcon { height: parent.height; icon: "arrow_forward"; size: 20; color: "#2d1049" }
                 }
                 StateLayer {
                     disabled: Greeter.authenticating
@@ -490,7 +499,7 @@ Item {
                 anchors.horizontalCenter: parent.horizontalCenter
                 y: 495
                 spacing: 9
-                FIcon { icon: "fingerprint"; size: 24; color: "#ffbaa4" }
+                GreeterIcon { icon: "fingerprint"; size: 24; color: "#d6baff" }
                 FText {
                     anchors.verticalCenter: parent.verticalCenter
                     text: field.waiting ? "Finishing the fingerprint scan…" : "Or press finger on sensor"
@@ -500,36 +509,23 @@ Item {
             }
         }
 
-        Rectangle {
+        Row {
             visible: root.primary
             anchors.bottom: parent.bottom
-            width: parent.width
-            height: 46
-            color: "#66312730"
-            border.color: "#21ffffff"
+            anchors.bottomMargin: 18
+            anchors.horizontalCenter: parent.horizontalCenter
             opacity: root.editing ? 0 : 1
             enabled: !root.editing
-            Row {
-                anchors.centerIn: parent
-                spacing: 9
-                GreeterChip { visible: GreeterConfig.powerButtons; interactive: true; icon: "bedtime"; label: "Suspend"; onActivated: GreeterPower.suspend() }
-                GreeterChip { visible: GreeterConfig.powerButtons; interactive: true; icon: "restart_alt"; label: "Reboot"; onActivated: GreeterPower.reboot() }
-                GreeterChip { visible: GreeterConfig.powerButtons; interactive: true; icon: "power_settings_new"; label: "Power Off"; onActivated: GreeterPower.shutdown() }
-                GreeterChip {
-                    visible: GreeterConfig.userList
-                    interactive: true
-                    icon: "swap_horiz"
-                    label: "Switch User"
-                    onActivated: root.toggleMenu("users")
-                }
-            }
-            FText {
-                anchors.right: parent.right
-                anchors.rightMargin: 16
-                anchors.verticalCenter: parent.verticalCenter
-                text: "greetd // flamenco-greeter"
-                font.pixelSize: 9
-                color: "#aaffede7"
+            spacing: 10
+            GreeterChip { visible: GreeterConfig.powerButtons; interactive: true; icon: "bedtime"; label: "Suspend"; onActivated: GreeterPower.suspend() }
+            GreeterChip { visible: GreeterConfig.powerButtons; interactive: true; icon: "restart_alt"; label: "Reboot"; onActivated: GreeterPower.reboot() }
+            GreeterChip { visible: GreeterConfig.powerButtons; interactive: true; icon: "power_settings_new"; label: "Power Off"; onActivated: GreeterPower.shutdown() }
+            GreeterChip {
+                visible: GreeterConfig.userList
+                interactive: true
+                icon: "swap_horiz"
+                label: "Switch User"
+                onActivated: root.toggleMenu("users")
             }
         }
         GreeterMenu {

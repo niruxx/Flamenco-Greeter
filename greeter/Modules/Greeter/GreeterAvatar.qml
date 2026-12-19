@@ -9,6 +9,7 @@ Rectangle {
 
     property string source: ""
     property string name: ""
+    property color foreground: Theme.onAccentContainer
     property int size: 96
 
     implicitWidth: size
@@ -23,16 +24,16 @@ Rectangle {
         visible: root.software
         text: (root.name || "?").charAt(0).toUpperCase()
         font.pixelSize: root.size * 0.44
-        color: Theme.onAccentContainer
+        color: root.foreground
     }
 
-    FIcon {
+    GreeterIcon {
         anchors.centerIn: parent
         visible: !root.software && img.status !== Image.Ready
         icon: "person"
         fill: 1
         size: root.size * 0.65
-        color: Theme.onAccentContainer
+        color: root.foreground
     }
 
     ClippingRectangle {
