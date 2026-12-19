@@ -60,6 +60,7 @@ PAM_END = "# END flamenco-greeter fingerprint"
 # greeter starts a new round itself whenever one ends (10 s is pam_fprintd's minimum).
 PAM_FPRINT = "auth       sufficient   pam_fprintd.so max-tries=1 timeout=10"
 FPRINT_BUS = "net.reactivated.Fprint"
+BIRI_OVERRIDE = Path("/etc/greetd/flamenco-biri.kdl")
 NIRI_OVERRIDES = ("/usr/share/greetd/flamenco-niri.kdl", "/etc/greetd/flamenco-niri.kdl")
 OTHER_DMS = ("sddm", "gdm", "lightdm", "ly", "lxdm", "xdm", "emptty", "cosmic-greeter", "plasmalogin", "lemurs")
 # In automatic selection order.
@@ -205,6 +206,14 @@ def exec_argv(exec_line: str) -> list[str]:
         return cleaned.split()
 
 
+def has_biri() -> bool:
+    if not shutil.which("niri"):
+        return False
+    code, out, _ = run_out(["niri", "msg", "action", "--help"], timeout=2)
+    return code == 0 and all(a in out for a in (
+        "toggle-window-sticky", "overview-zoom-cycle", "toggle-workspace-visibility"))
+
+
 def list_sessions() -> list[dict]:
     out, seen = [], set()
     startx = shutil.which("startx")
@@ -242,6 +251,14 @@ def list_sessions() -> list[dict]:
                 "command": argv,
                 "env": env,
             })
+    if "flamenco-biri" not in seen and shutil.which("flamenco") and has_biri():
+        code, help_text, _ = run_out(["flamenco", "--help"], timeout=2)
+        if not code and "flamenco biri " in help_text:
+            out.append({"id": "flamenco-biri", "name": "Flamenco (Biri)", "type": "wayland",
+                        "comment": "Flamenco with a separate Biri profile",
+                        "command": ["flamenco", "biri", "session"],
+                        "env": ["XDG_SESSION_TYPE=wayland", "XDG_SESSION_DESKTOP=flamenco-biri",
+                                "XDG_CURRENT_DESKTOP=niri"]})
     return out
 
 
@@ -492,6 +509,8 @@ def niri_config(base: str, qs_cmd: str, kb: dict, cursor: tuple[str, int] | None
     for override in NIRI_OVERRIDES if overrides else ():
         if Path(override).exists():
             lines.append(f"include {kdl_str(override)}")
+    if overrides and BIRI_OVERRIDE.is_file() and has_biri():
+        lines.append(f"include {kdl_str(str(BIRI_OVERRIDE))}")
     lines.append(f"spawn-at-startup \"sh\" \"-c\" {kdl_str(qs_cmd + '; niri msg action quit --skip-confirmation')}")
     return "\n".join(lines) + "\n"
 
@@ -1651,12 +1670,18 @@ def check_compositor(r: Report, opts: dict, cache: Path, qml: Path):
         except OSError:
             pass
     if comp == "niri" and shutil.which("niri"):
+        if has_biri():
+            r.info("Biri detected via niri actions")
+            if BIRI_OVERRIDE.is_file():
+                r.info(f"includes {BIRI_OVERRIDE}")
+        elif BIRI_OVERRIDE.is_file():
+            r.info(f"ignoring {BIRI_OVERRIDE} on standard niri")
         with tempfile.TemporaryDirectory(prefix="flamenco-greeter-doctor-") as tmp:
             cfg = Path(tmp) / "niri.kdl"
             cfg.write_text(niri_config(base, f"sh {tmp}/run-greeter.sh", kb, None))
             problem = niri_invalid(cfg)
         if problem:
-            r.err("the niri config the launcher writes is invalid", "check -C and /etc/greetd/flamenco-niri.kdl", [problem])
+            r.err("the niri config the launcher writes is invalid", "check -C and compositor overrides in /etc/greetd", [problem])
         else:
             r.ok("the niri config the launcher writes is valid")
         for o in NIRI_OVERRIDES:

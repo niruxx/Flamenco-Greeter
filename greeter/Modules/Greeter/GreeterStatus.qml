@@ -2,9 +2,9 @@ import QtQuick
 import Quickshell.Io
 import qs.Services
 
-Row {
+Column {
     id: status
-    spacing: 10
+    spacing: 8
     property string network: ""
     property string volume: ""
     property string layout: Qt.inputMethod.locale.name.split("_").pop()
@@ -31,14 +31,39 @@ Row {
         triggeredOnStart: true
         repeat: true
         running: status.visible
-        onTriggered: { wifi.running = true; audio.running = true }
+        onTriggered: { wifi.running = true; audio.running = true; bluetooth.running = true }
     }
-    GreeterChip { visible: status.network !== ""; icon: "wifi"; label: status.network }
-    GreeterChip {
-        visible: GreeterPower.hasBattery
-        icon: "battery_full"
-        label: GreeterPower.percent + "%" + (GreeterPower.charging ? " • Charging" : "")
+    Row {
+        anchors.right: parent.right
+        spacing: 8
+        GreeterChip { visible: status.network !== ""; icon: "wifi"; label: status.network }
+        GreeterChip {
+            visible: GreeterPower.hasBattery
+            icon: "battery_full"
+            label: GreeterPower.percent + "%" + (GreeterPower.charging ? " • AC" : "")
+        }
+        GreeterChip { visible: status.volume !== ""; icon: "volume_up"; label: "Output: " + status.volume }
     }
-    GreeterChip { visible: status.volume !== ""; icon: "volume_up"; label: status.volume }
-    GreeterChip { visible: status.layout !== "C"; icon: "keyboard"; label: status.layout }
+    Row {
+        anchors.right: parent.right
+        spacing: 8
+        GreeterChip { visible: status.layout !== "C"; icon: "keyboard"; label: "Layout: " + status.layout }
+        GreeterChip { visible: bluetooth.powered; icon: "bluetooth"; label: "Bluetooth" }
+        GreeterChip {
+            icon: "accessibility_new"
+            label: status.highContrast ? "Standard contrast" : "Accessibility"
+            interactive: true
+            onActivated: status.highContrast = !status.highContrast
+        }
+    }
+    property bool highContrast: false
+    Process {
+        id: bluetooth
+        property bool powered: false
+        command: ["bluetoothctl", "show"]
+        environment: ({ LC_ALL: "C" })
+        stdout: StdioCollector {
+            onStreamFinished: bluetooth.powered = text.includes("Powered: yes")
+        }
+    }
 }

@@ -46,6 +46,7 @@ install:
 	install -Dm644 data/systemd/flamenco-greeter-sync.path $(DESTDIR)$(PREFIX)/lib/systemd/user/flamenco-greeter-sync.path
 	install -Dm644 examples/config.toml $(SHARE)/examples/config.toml
 	install -Dm644 examples/flamenco-niri.kdl $(SHARE)/examples/flamenco-niri.kdl
+	install -Dm644 examples/flamenco-biri.kdl $(SHARE)/examples/flamenco-biri.kdl
 
 uninstall:
 	rm -rf $(SHARE)

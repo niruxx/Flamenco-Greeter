@@ -10,18 +10,19 @@ Rectangle {
     property bool action: interactive
     signal activated()
 
-    implicitWidth: contents.width + (action ? 32 : 24)
-    implicitHeight: action ? 48 : 34
+    implicitWidth: contents.width + 20
+    implicitHeight: 28
     radius: height / 2
-    color: action ? Theme.accentContainer : Theme.alpha(Theme.surfaceHigh, 0.9)
+    color: "#20fff5ef"
+    border.color: "#30fff5ef"
     Row {
         id: contents
         anchors.centerIn: parent
-        spacing: action ? 8 : 6
+        spacing: 5
         FIcon {
             visible: chip.icon !== ""
             icon: chip.icon
-            size: chip.action ? 20 : 17
+            size: 14
             color: caption.color
             anchors.verticalCenter: parent.verticalCenter
         }
@@ -29,9 +30,9 @@ Rectangle {
             id: caption
             width: Math.min(implicitWidth, 145)
             elide: Text.ElideRight
-            font.pixelSize: chip.action ? 14 : 13
+            font.pixelSize: 10
             font.weight: Font.Medium
-            color: chip.action ? Theme.onAccentContainer : Theme.text
+            color: "#fff0e8"
             anchors.verticalCenter: parent.verticalCenter
         }
     }

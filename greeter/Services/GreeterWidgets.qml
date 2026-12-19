@@ -99,8 +99,8 @@ Singleton {
             property var widgets: []
             property bool locked: false
             property string clockStyle: "Google Sans"
-            property real clockX: 0.5
-            property real clockY: 0.5
+            property real clockX: 0
+            property real clockY: 0
         }
     }
 }

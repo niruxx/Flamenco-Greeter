@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Effects
+import Quickshell
 import qs.Commons
 import qs.Services
 import qs.Widgets
@@ -115,6 +116,12 @@ Item {
     Rectangle {
         anchors.fill: parent
         color: "#09090e"
-        opacity: Math.max(0.46, root.b.dim)
+        opacity: root.fallback ? 0 : Math.max(0.32, root.b.dim)
+    }
+    Rectangle {
+        anchors.fill: parent
+        visible: Quickshell.env("FLAMENCO_BIRI_TINT") === "1"
+        color: Theme.accent
+        opacity: 0.09
     }
 }

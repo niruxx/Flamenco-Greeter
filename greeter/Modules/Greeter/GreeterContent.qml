@@ -1,5 +1,4 @@
 import QtQuick
-import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
 import qs.Commons
@@ -118,8 +117,24 @@ Item {
     }
 
     readonly property real unit: Math.min(width / 1344, height / 756)
-    readonly property color ink: Theme.text
-    readonly property color muted: Theme.textDim
+    readonly property color ink: "#ffece6"
+    readonly property color muted: "#ccffede7"
+    readonly property string protocol: Greeter.session?.type === "x11" ? "X11" : "Wayland"
+
+    function toggleMenu(which) {
+        menu = menu === which ? "" : which
+    }
+
+    function returnToPassword() {
+        menu = ""
+        input.forceActiveFocus()
+    }
+
+    Rectangle {
+        anchors.fill: parent
+        color: "#99000000"
+        visible: status.highContrast
+    }
 
     Item {
         width: root.width / (root.unit || 1)
@@ -130,20 +145,17 @@ Item {
 
         Item {
             id: clock
-            width: 448
-            height: 192
-            // The time's optical center is 122 px below the top of the date.
+            width: 380
+            height: 165
+            opacity: root.chromeAnim
             readonly property real travelX: Math.max(1, parent.width - width - 48)
-            readonly property real travelY: Math.max(1, parent.height - 292)
+            readonly property real travelY: Math.max(1, parent.height - height - 94)
             readonly property point position: {
-                const x = 24 + travelX * GreeterWidgets.clockX
+                let x = 24 + travelX * GreeterWidgets.clockX
                 const y = 24 + travelY * GreeterWidgets.clockY
-                const center = parent.width / 2
-                const top = parent.height / 2 + 94
-                if (!root.primary || y + height <= top - 12 || y >= top + card.height + 12
-                        || Math.abs(x + width / 2 - center) >= (width + card.width) / 2 + 12)
-                    return Qt.point(x, y)
-                return Qt.point(x, top - height - 12)
+                if (root.primary && Math.abs(x + width / 2 - parent.width / 2) < (width + card.width) / 2 + 12)
+                    x = x < travelX / 2 + 24 ? 24 : 24 + travelX
+                return Qt.point(x, y)
             }
             x: position.x
             y: position.y
@@ -155,42 +167,52 @@ Item {
                 border.color: Theme.accent
                 visible: root.editing
             }
-            MaterialClock {
-                anchors.horizontalCenter: parent.horizontalCenter
-                y: 71
-                visible: GreeterWidgets.clockStyle === "Rounded"
-            }
             FText {
-                visible: GreeterWidgets.clockStyle !== "Rounded"
-                anchors.horizontalCenter: parent.horizontalCenter
-                y: 122 - height / 2
+                height: 100
                 text: Time.hours + ":" + Time.minutes
-                font.pixelSize: 156
-                font.weight: GreeterWidgets.clockStyle === "Thin" ? Font.Light
-                    : GreeterWidgets.clockStyle === "Bold" ? Font.Bold : Font.Medium
-                font.letterSpacing: -5
-                color: Theme.text
-                style: Text.Raised
-                styleColor: "#60000000"
+                font.pixelSize: 94
+                font.weight: GreeterWidgets.clockStyle === "Thin" ? Font.Light : Font.Bold
+                font.letterSpacing: -3
+                color: root.ink
             }
-            Item {
-                anchors.horizontalCenter: parent.horizontalCenter
-                width: dateRow.width
-                height: 42
+            Rectangle {
+                x: 4
+                y: 105
+                width: dateRow.width + 22
+                height: 30
+                radius: 15
+                color: "#20ffffff"
+                border.color: "#30ffffff"
                 Row {
                     id: dateRow
                     anchors.centerIn: parent
                     spacing: 6
-                    FText { text: Qt.formatDate(Time.now, "dddd, MMMM d") + (Weather.ready ? " •" : ""); color: root.ink; font.pixelSize: 19; font.weight: Font.Medium }
-                    FIcon { visible: Weather.ready; icon: Weather.icon; color: Theme.accent; size: 22 }
+                    FText { text: Qt.formatDate(Time.now, "dddd, MMM d") + (Weather.ready ? " •" : ""); color: root.ink; font.pixelSize: 13; font.weight: Font.Medium }
+                    FIcon { visible: Weather.ready; icon: Weather.icon; color: "#a2bcff"; size: 16 }
                     FText {
                         visible: Weather.ready
                         text: Math.round(Weather.temp) + Weather.unit + " " + Weather.description
                         width: Math.min(implicitWidth, 170)
                         elide: Text.ElideRight
                         color: root.ink
-                        font.pixelSize: 16
+                        font.pixelSize: 13
                     }
+                }
+            }
+            Rectangle {
+                x: 4
+                y: 143
+                width: platform.width + 17
+                height: 21
+                radius: 11
+                color: "#20ffffff"
+                border.color: "#30ffffff"
+                FText {
+                    id: platform
+                    anchors.centerIn: parent
+                    text: "greetd • " + root.protocol + " session"
+                    font.pixelSize: 10
+                    color: root.ink
                 }
             }
             MouseArea {
@@ -209,67 +231,76 @@ Item {
                 }
             }
         }
-        GreeterStatus { opacity: root.chromeAnim; anchors.right: parent.right; anchors.rightMargin: 28; y: 28 }
+        GreeterStatus { id: status; opacity: root.chromeAnim; anchors.right: parent.right; anchors.rightMargin: 28; y: 28 }
         GreeterMedia {
             enabled: !root.editing
             opacity: root.chromeAnim
             anchors.right: parent.right
             anchors.bottom: parent.bottom
             anchors.margins: 28
+            anchors.bottomMargin: 60
             visible: root.primary && player !== null
         }
-    }
 
-    Item {
-        id: card
-        visible: root.primary
-        anchors.horizontalCenter: parent.horizontalCenter
-        y: root.height / 2 + 94 * root.unit
-        transformOrigin: Item.Top
-        width: 384
-        height: form.implicitHeight
-        scale: root.unit
-        opacity: root.p * root.chromeAnim
-        enabled: !root.editing
-        ColumnLayout {
-            id: form
-            anchors.horizontalCenter: parent.horizontalCenter
-            spacing: 12
-
-            Rectangle {
-                Layout.alignment: Qt.AlignHCenter
-                implicitWidth: username.width + 40
-                implicitHeight: 44
-                radius: 22
-                color: Theme.alpha(Theme.surfaceHigh, 0.92)
-                FText {
-                    id: username
-                    anchors.centerIn: parent
-                    text: Greeter.manualUser ? "Other user" : Greeter.username
-                    width: Math.min(implicitWidth, 320)
-                    elide: Text.ElideRight
-                    font.pixelSize: 18
-                    font.weight: Font.Medium
-                }
-                StateLayer {
-                    disabled: !GreeterConfig.userList
-                    onClicked: root.menu = root.menu === "users" ? "" : "users"
+        Rectangle {
+            id: card
+            visible: root.primary
+            enabled: !root.editing
+            opacity: root.chromeAnim
+            width: 436
+            height: 545
+            anchors.centerIn: parent
+            radius: 23
+            color: status.highContrast ? "#221921" : "#84302630"
+            border.color: "#42fff4ef"
+            Repeater {
+                model: 3
+                Rectangle {
+                    required property int index
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    y: 63 - width / 2
+                    width: 48 + 11 * index
+                    height: width
+                    radius: width / 2
+                    color: index === 0 ? "#12ffffff" : "transparent"
+                    border.color: "#ffb6a1"
+                    opacity: 0.36 - index * 0.12
                 }
             }
-
-            // "Other user…": type a username
+            FIcon { anchors.horizontalCenter: parent.horizontalCenter; y: 49; icon: "lock_open"; size: 27; color: "#ffc5ae" }
+            FText {
+                anchors.horizontalCenter: parent.horizontalCenter
+                y: 109
+                text: "Welcome back"
+                font.pixelSize: 28
+                font.weight: Font.Bold
+                color: root.ink
+            }
+            FText {
+                anchors.horizontalCenter: parent.horizontalCenter
+                y: 147
+                text: Greeter.manualUser ? "Enter username and password to unlock" : "Select session & enter password to unlock"
+                font.pixelSize: 11
+                color: root.muted
+            }
+            AccountStrip {
+                x: 28
+                y: 186
+                width: 380
+                height: 136
+                visible: !Greeter.manualUser
+                onOpenMenu: root.toggleMenu("users")
+                onSelected: root.returnToPassword()
+            }
             Rectangle {
-                id: nameField
                 visible: Greeter.manualUser
-                Layout.alignment: Qt.AlignHCenter
-                Layout.preferredWidth: 384
-                Layout.preferredHeight: 60
-                radius: 30
-                color: Theme.surfaceHigh
-                border.width: 2
-                border.color: nameInput.activeFocus ? Theme.accent : Theme.surfaceHighest
-                Behavior on border.color { CAnim {} }
-
+                x: 28
+                y: 239
+                width: 380
+                height: 42
+                radius: 21
+                color: "#20ffffff"
+                border.color: nameInput.activeFocus ? "#ee947d" : "#40ffffff"
                 TextInput {
                     id: nameInput
                     cursorDelegate: root.caret
@@ -283,7 +314,7 @@ Item {
                     selectionColor: Theme.accent
                     selectedTextColor: Theme.onAccent
                     font.family: Theme.fontFamily
-                    font.pixelSize: Theme.fsLg
+                    font.pixelSize: 14
                     text: Greeter.manualName
                     onTextEdited: Greeter.manualName = text
                     onAccepted: {
@@ -302,17 +333,35 @@ Item {
                 }
             }
 
+            SessionStrip {
+                visible: Greeter.sessions.length > 0 && GreeterConfig.sessionPicker
+                x: 28
+                y: 343
+                width: 380
+                height: 28
+                onOpenMenu: root.toggleMenu("sessions")
+                onSelected: root.returnToPassword()
+            }
             Rectangle {
                 id: field
-                Layout.alignment: Qt.AlignHCenter
-                Layout.preferredWidth: 384
-                Layout.preferredHeight: 60
-                radius: 30
-                color: Theme.surfaceHigh
+                x: 27
+                y: 386
+                width: 382
+                height: 42
+                radius: 21
+                color: "#20ffffff"
                 border.width: 2
-                border.color: Greeter.errorText ? Theme.error : input.activeFocus ? Theme.accent : Theme.surfaceHighest
-                Behavior on border.color { CAnim {} }
-
+                border.color: Greeter.errorText ? "#ff736c" : input.activeFocus ? "#ed947d" : "#55ffffff"
+                Rectangle {
+                    anchors.fill: parent
+                    anchors.margins: -4
+                    radius: 25
+                    color: "transparent"
+                    border.width: 4
+                    border.color: "#30ed947d"
+                    visible: input.activeFocus
+                }
+                FIcon { x: 14; anchors.verticalCenter: parent.verticalCenter; icon: "key"; size: 18; color: root.ink }
                 readonly property bool echo: Greeter.promptText !== "" && Greeter.promptEcho
                 // a password was entered mid-scan and goes in when the round ends
                 readonly property bool waiting: Greeter.scanning && Greeter.authenticating
@@ -348,15 +397,15 @@ Item {
                     opacity: reveal.pressed && !field.echo ? 0 : 1
                     cursorDelegate: root.caret
                     anchors.fill: parent
-                    anchors.leftMargin: 24
-                    anchors.rightMargin: 112
+                    anchors.leftMargin: 41
+                    anchors.rightMargin: 72
                     clip: true
                     focus: root.primary
                     verticalAlignment: TextInput.AlignVCenter
                     horizontalAlignment: TextInput.AlignLeft
                     color: root.ink
                     font.family: Theme.fontFamily
-                    font.pixelSize: Theme.fsLg
+                    font.pixelSize: 14
                     echoMode: field.echo ? TextInput.Normal : TextInput.Password
                     passwordCharacter: "•"
                     passwordMaskDelay: 0
@@ -386,41 +435,23 @@ Item {
                     elide: Text.ElideRight
                     visible: Greeter.buffer.length === 0
                     text: Greeter.authenticating ? "Checking…" : Greeter.errorText || Greeter.promptText || (Greeter.ready ? "Password" : "Loading…")
-                    color: Greeter.errorText ? Theme.error : root.muted
+                    font.pixelSize: 13
+                    color: Greeter.errorText ? "#ffb4aa" : root.muted
                 }
 
                 Row {
                     anchors.right: parent.right
                     anchors.rightMargin: 6
                     anchors.verticalCenter: parent.verticalCenter
-                    spacing: 4
+                    spacing: 1
                     FIcon {
                         icon: reveal.pressed ? "visibility_off" : "visibility"
-                        width: 48; height: 48; size: 22
+                        width: 28; height: 32; size: 18
                         color: root.muted
                         visible: !field.echo
                         MouseArea { id: reveal; anchors.fill: parent; cursorShape: Qt.PointingHandCursor }
                     }
-                    Rectangle {
-                        width: 48; height: 48; radius: 24
-                        color: Theme.accent
-                        FIcon {
-                            id: spinner
-                            anchors.centerIn: parent
-                            icon: Greeter.authenticating ? "progress_activity" : "arrow_forward"
-                            color: Theme.onAccent
-                            size: 24
-                            RotationAnimation on rotation {
-                                running: Greeter.authenticating
-                                from: 0; to: 360; duration: 800; loops: Animation.Infinite
-                                onRunningChanged: if (!running) spinner.rotation = 0
-                            }
-                        }
-                        StateLayer {
-                            disabled: Greeter.authenticating
-                            onClicked: { root.menu = ""; input.forceActiveFocus(); Greeter.submit() }
-                        }
-                    }
+                    FIcon { width: 28; height: 32; icon: "lock"; size: 17; color: root.muted }
                 }
                 FText {
                     anchors.fill: input
@@ -431,84 +462,115 @@ Item {
                     font.pixelSize: input.font.pixelSize
                 }
             }
+            Rectangle {
+                x: 27
+                y: 444
+                width: 382
+                height: 40
+                radius: 20
+                color: "#e78670"
+                Row {
+                    anchors.centerIn: parent
+                    spacing: 6
+                    FText {
+                        text: Greeter.authenticating ? "Checking…" : "Unlock Session"
+                        font.pixelSize: 12
+                        font.weight: Font.Medium
+                        color: "#301713"
+                    }
+                    FIcon { icon: "arrow_forward"; size: 16; color: "#301713" }
+                }
+                StateLayer {
+                    disabled: Greeter.authenticating
+                    onClicked: { root.returnToPassword(); Greeter.submit() }
+                }
+            }
             Row {
-                Layout.alignment: Qt.AlignHCenter
                 visible: Greeter.scanning
-                spacing: 8
-                FIcon { icon: "fingerprint"; size: 32; color: Theme.text }
+                anchors.horizontalCenter: parent.horizontalCenter
+                y: 495
+                spacing: 9
+                FIcon { icon: "fingerprint"; size: 24; color: "#ffbaa4" }
                 FText {
                     anchors.verticalCenter: parent.verticalCenter
-                    visible: field.waiting
-                    text: "Finishing the fingerprint scan…"
+                    text: field.waiting ? "Finishing the fingerprint scan…" : "Or press finger on sensor"
+                    color: root.muted
+                    font.pixelSize: 10
                 }
             }
         }
-    }
 
-    GreeterMenu {
-        visible: root.primary && opacity > 0
-        open: root.menu === "users"
-        avatars: true
-        anchors.horizontalCenter: parent.horizontalCenter
-        y: Math.max(12, card.y - height - 12)
-        transformOrigin: Item.Bottom
-        model: Greeter.users.map((u, i) => ({
-                    title: u.name,
-                    avatar: Greeter.avatarFor(u),
-                    current: !Greeter.manualUser && i === Greeter.userIndex
-                })).concat([{ title: "Other user…", icon: "person_add", current: Greeter.manualUser }])
-        onPicked: index => {
-            root.menu = "";
-            if (index < Greeter.users.length)
-                Greeter.selectUser(index);
-            else
-                Greeter.selectManual();
-            if (!Greeter.manualUser)
+        Rectangle {
+            visible: root.primary
+            anchors.bottom: parent.bottom
+            width: parent.width
+            height: 46
+            color: "#66312730"
+            border.color: "#21ffffff"
+            opacity: root.editing ? 0 : 1
+            enabled: !root.editing
+            Row {
+                anchors.centerIn: parent
+                spacing: 9
+                GreeterChip { visible: GreeterConfig.powerButtons; interactive: true; icon: "bedtime"; label: "Suspend"; onActivated: GreeterPower.suspend() }
+                GreeterChip { visible: GreeterConfig.powerButtons; interactive: true; icon: "restart_alt"; label: "Reboot"; onActivated: GreeterPower.reboot() }
+                GreeterChip { visible: GreeterConfig.powerButtons; interactive: true; icon: "power_settings_new"; label: "Power Off"; onActivated: GreeterPower.shutdown() }
+                GreeterChip {
+                    visible: GreeterConfig.userList
+                    interactive: true
+                    icon: "swap_horiz"
+                    label: "Switch User"
+                    onActivated: root.toggleMenu("users")
+                }
+            }
+            FText {
+                anchors.right: parent.right
+                anchors.rightMargin: 16
+                anchors.verticalCenter: parent.verticalCenter
+                text: "greetd // flamenco-greeter"
+                font.pixelSize: 9
+                color: "#aaffede7"
+            }
+        }
+        GreeterMenu {
+            visible: root.primary && opacity > 0
+            open: root.menu === "users"
+            avatars: true
+            anchors.horizontalCenter: parent.horizontalCenter
+            y: (parent.height - height) / 2
+            transformOrigin: Item.Bottom
+            model: Greeter.users.map((u, i) => ({
+                        title: u.name,
+                        avatar: Greeter.avatarFor(u),
+                        current: !Greeter.manualUser && i === Greeter.userIndex
+                    })).concat([{ title: "Other user…", icon: "person_add", current: Greeter.manualUser }])
+            onPicked: index => {
+                root.menu = "";
+                if (index < Greeter.users.length)
+                    Greeter.selectUser(index);
+                else
+                    Greeter.selectManual();
+                if (!Greeter.manualUser)
+                    input.forceActiveFocus();
+            }
+        }
+        GreeterMenu {
+            visible: root.primary && opacity > 0
+            open: root.menu === "sessions"
+            anchors.horizontalCenter: parent.horizontalCenter
+            y: Math.max(10, card.y + 336 - height)
+            transformOrigin: Item.Bottom
+            model: Greeter.sessions.map((s, i) => ({
+                        title: s.name,
+                        subtitle: s.comment,
+                        icon: s.type === "x11" ? "tv" : "desktop_windows",
+                        current: i === Greeter.sessionIndex
+                    }))
+            onPicked: index => {
+                root.menu = "";
+                Greeter.selectSession(index);
                 input.forceActiveFocus();
-        }
-    }
-
-    Row {
-        id: bottom
-        visible: root.primary
-        anchors.bottom: parent.bottom
-        anchors.left: parent.left
-        anchors.margins: 28 * root.unit
-        transformOrigin: Item.BottomLeft
-        scale: root.unit
-        opacity: root.p * (root.editing ? 0 : 1)
-        enabled: !root.editing
-        spacing: 10
-        GreeterChip { visible: GreeterConfig.powerButtons; interactive: true; icon: "bedtime"; label: "Suspend"; onActivated: GreeterPower.suspend() }
-        GreeterChip { visible: GreeterConfig.powerButtons; interactive: true; icon: "restart_alt"; label: "Reboot"; onActivated: GreeterPower.reboot() }
-        GreeterChip { visible: GreeterConfig.powerButtons; interactive: true; icon: "power_settings_new"; label: "Shut Down"; onActivated: GreeterPower.shutdown() }
-        GreeterChip {
-            id: sessionChip
-            action: true
-            visible: Greeter.sessions.length > 0 && GreeterConfig.sessionPicker
-            interactive: true
-            icon: "computer"
-            label: Greeter.session ? "Session · " + Greeter.session.name : "Session"
-            onActivated: root.menu = root.menu === "sessions" ? "" : "sessions"
-        }
-    }
-
-    GreeterMenu {
-        visible: root.primary && opacity > 0
-        open: root.menu === "sessions"
-        x: Math.max(Theme.sp4, bottom.x + (sessionChip.x + sessionChip.width / 2) * root.unit - width / 2)
-        y: root.height - 76 * root.unit - height - Theme.sp3
-        transformOrigin: Item.Bottom
-        model: Greeter.sessions.map((s, i) => ({
-                    title: s.name,
-                    subtitle: s.comment,
-                    icon: s.type === "x11" ? "tv" : "desktop_windows",
-                    current: i === Greeter.sessionIndex
-                }))
-        onPicked: index => {
-            root.menu = "";
-            Greeter.selectSession(index);
-            input.forceActiveFocus();
+            }
         }
     }
 

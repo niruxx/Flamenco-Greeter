@@ -293,6 +293,12 @@ It should end with *Everything looks right*. Then reboot (or `sudo systemctl res
 
 Nothing else is copied. Shortcuts, autostart entries, your weather city and the rest stay in your home directory, and the copy is readable only by the `greeter` user and group.
 
+### Biri sessions
+
+When the installed Biri and Flamenco Shell support the integration, the session picker offers **Flamenco (Biri)**. The first login creates a separate `~/.config/biri/config.kdl` for the desktop. Select the usual niri session to return to your niri configuration.
+
+The login screen still uses `--command niri`. It can load an optional system-wide [Biri override](examples/flamenco-biri.kdl) from `/etc/greetd/flamenco-biri.kdl` after the common niri overrides. The example enables accent tinting and includes commented examples for a vignette, isolated output and per-device keyboard layouts. Standard niri skips this file. Run `flamenco-greeter doctor` to check detection and configuration before logging out. If validation fails, the greeter retries with the basic configuration.
+
 ### 🖥️ Monitors & compositor tweaks
 
 The greeter's compositor doesn't read your desktop config. For niri, put monitor layout (or anything else) in `/etc/greetd/flamenco-niri.kdl` and it's included automatically:

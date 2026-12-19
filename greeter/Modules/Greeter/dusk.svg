@@ -1,31 +1,27 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1344 756" width="1344" height="756">
   <defs>
-    <radialGradient id="wine" cx=".22" cy=".11" r=".98">
-      <stop stop-color="#461531"/>
-      <stop offset=".42" stop-color="#a3403d"/>
-      <stop offset=".8" stop-color="#501637"/>
-      <stop offset="1" stop-color="#251329"/>
-    </radialGradient>
-    <linearGradient id="ember" x2=".76" y2=".8">
-      <stop stop-color="#ac5535"/>
-      <stop offset=".52" stop-color="#74424b"/>
-      <stop offset="1" stop-color="#38142d"/>
+    <linearGradient id="sky" x2=".95" y2=".35">
+      <stop stop-color="#302337"/><stop offset=".3" stop-color="#32243a"/>
+      <stop offset=".66" stop-color="#bc6151"/><stop offset=".81" stop-color="#d39a65"/>
+      <stop offset="1" stop-color="#89947f"/>
     </linearGradient>
-    <radialGradient id="glow" cx=".42" cy=".39" r=".66">
-      <stop stop-color="#d48b52"/>
-      <stop offset=".64" stop-color="#893743"/>
-      <stop offset="1" stop-color="#391128"/>
-    </radialGradient>
-    <linearGradient id="rose" x2=".9" y2=".67">
-      <stop stop-color="#763547"/>
-      <stop offset=".52" stop-color="#b67664"/>
-      <stop offset="1" stop-color="#51203c"/>
+    <linearGradient id="ridge" x2=".7" y2=".65">
+      <stop stop-color="#43283f"/><stop offset=".48" stop-color="#39273d"/>
+      <stop offset=".78" stop-color="#4e6267"/><stop offset="1" stop-color="#293447"/>
     </linearGradient>
+    <linearGradient id="valley" x2=".89" y2=".6">
+      <stop stop-color="#39253b"/><stop offset=".43" stop-color="#763f49"/>
+      <stop offset=".77" stop-color="#462f42"/><stop offset="1" stop-color="#292a3e"/>
+    </linearGradient>
+    <radialGradient id="sun" cx=".3" cy=".85" r=".75">
+      <stop stop-color="#e3ad70"/><stop offset=".38" stop-color="#b35e51"/>
+      <stop offset=".72" stop-color="#87434b"/><stop offset="1" stop-color="#492b40"/>
+    </radialGradient>
   </defs>
-  <rect width="1344" height="756" fill="url(#wine)"/>
-  <path fill="url(#ember)" d="M556 0C575 76 524 107 651 141S706 363 909 337S1030 538 1344 429V0Z"/>
-  <path fill="url(#rose)" d="M905 0C791 231 1127 193 1019 290C931 369 916 308 794 367S693 612 753 756H1344V0Z"/>
-  <path fill="url(#wine)" d="M1019 290C1080 407 1053 534 1344 429V756H868C836 627 666 618 704 466S948 392 1019 290Z"/>
-  <path fill="url(#glow)" d="M0 310C212 527 267 131 458 230S504 540 655 625Q747 679 734 756H0Z"/>
-  <path fill="url(#rose)" d="M0 399C183 437 318 216 396 410S559 570 513 756H0Z"/>
+  <rect width="1344" height="756" fill="url(#sky)"/>
+  <path fill="#ac554d" opacity=".52" d="M800 0H1060Q1060 225 767 220Z"/>
+  <path fill="url(#ridge)" d="M0 163C415 115 166 380 544 393S795 299 1000 412S1160 285 1344 328V756H0Z"/>
+  <path fill="url(#valley)" d="M0 172C409 125 180 415 509 398S836 333 980 531S1230 532 1344 558V756H0Z"/>
+  <path fill="url(#sun)" d="M0 372C287 325 256 350 360 418S657 446 670 544L423 756H0Z"/>
+  <path fill="#edb371" opacity=".28" d="M174 756Q234 498 393 541T610 528L420 756Z"/>
 </svg>

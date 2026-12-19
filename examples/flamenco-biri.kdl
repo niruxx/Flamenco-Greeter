@@ -1,0 +1,21 @@
+// Optional /etc/greetd/flamenco-biri.kdl, loaded only with Biri.
+// Follow the selected user's Flamenco accent (including wallpaper palettes).
+environment {
+    FLAMENCO_BIRI_TINT "1"
+}
+
+// Optional vignette. Full-screen shaders increase GPU power use.
+// global-shader {
+//     enable
+//     source "vec4 global_color(vec3 c){vec4 s=tex2D_screen(c.xy); vec2 v=c.xy-0.5; s.rgb*=1.0-0.55*dot(v,v); return s;}"
+// }
+
+// Keep compositor UI off the projector. Greeter surfaces remain visible.
+// output "HDMI-A-1" { isolated; }
+
+// A keyboard section here replaces the synced keyboard settings.
+// Include your default layout and check both layouts before logging out.
+// input {
+//     keyboard { xkb { layout "us"; }; }
+//     keyboard "Exact keyboard name" { xkb { layout "de"; }; }
+// }

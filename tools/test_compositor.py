@@ -52,5 +52,27 @@ class CompositorTests(unittest.TestCase):
             self.assertNotIn("niri-only", Path(argv[-1]).read_text())
 
 
+class BiriTests(unittest.TestCase):
+    def test_biri_override_and_fallback(self):
+        render = launcher["niri_config"]
+        with tempfile.TemporaryDirectory() as tmp:
+            override = Path(tmp) / "flamenco-biri.kdl"
+            override.touch()
+            for supported in (False, True):
+                with patch.dict(render.__globals__, BIRI_OVERRIDE=override, has_biri=lambda: supported):
+                    self.assertEqual(str(override) in render("", "true", {}, None), supported)
+                    self.assertNotIn(str(override), render("", "true", {}, None, overrides=False))
+
+    def test_session_requires_both_programs(self):
+        sessions = launcher["list_sessions"]
+        for supported in (False, True):
+            with patch.dict(sessions.__globals__, session_dirs=lambda: [], has_biri=lambda: supported,
+                            run_out=lambda *a, **kw: (0, "flamenco biri init", "")), patch("shutil.which", return_value="flamenco"):
+                result = sessions()
+                self.assertEqual(bool(result), supported)
+                if supported:
+                    self.assertEqual(result[0]["command"], ["flamenco", "biri", "session"])
+
+
 if __name__ == "__main__":
     unittest.main()
