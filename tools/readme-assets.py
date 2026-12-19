@@ -22,8 +22,8 @@ def load_palettes():
     if not PALETTES.exists():
         sys.exit(f"readme-assets: {PALETTES} not found; run `make dev` first")
     src = PALETTES.read_text()
-    names = re.findall(r'"([a-z]+)"', re.search(r"names:\s*\[(.*?)\]", src).group(1))
-    labels = dict(re.findall(r'(\w+):\s*"([^"]+)"', re.search(r"labels:\s*\(\{(.*?)\}\)", src, re.S).group(1)))
+    names = re.findall(r'"([a-z0-9]+)"', re.search(r"(?:builtin|names):\s*\[(.*?)\]", src).group(1))
+    labels = dict(re.findall(r'(\w+):\s*"([^"]+)"', re.search(r"(?:builtinLabels|labels):\s*\(\{(.*?)\}\)", src, re.S).group(1)))
     schemes = {}
     for name in names:
         block = src[src.index(f"{name}: {{", src.index("schemes:")):]
@@ -46,35 +46,6 @@ def flame(x, y, s, fg, glow):
   <path fill="{fg}" d="M64 20c6 18 26 30 26 56 0 19-12 32-26 32S38 95 38 77c0-13 7-22 13-28 0 11 4 18 11 20-5-15-3-33 2-49z"/>
   <path fill="{glow}" opacity=".85" d="M64 66c3 9 12 13 12 24 0 8-5 13-12 13s-12-5-12-12c0-6 3-10 6-13 0 5 2 8 5 9-2-7-1-14 1-21z"/>
 </g>'''
-
-
-def fingerprint(cx, cy, r, color, width=2.2):
-    """Concentric arcs suggesting a fingerprint, centred on (cx, cy)."""
-    arcs = []
-    for i, k in enumerate((1.0, 0.74, 0.48, 0.22)):
-        rr = r * k
-        start, end = (200, 340) if i % 2 == 0 else (190, 360)
-        arcs.append(_arc(cx, cy + r * 0.15, rr, start, end))
-    arcs.append(_arc(cx, cy + r * 0.15, r * 0.74, 20, 120))
-    arcs.append(_arc(cx, cy + r * 0.15, r * 0.48, 0, 150))
-    return "".join(f'<path d="{d}" fill="none" stroke="{color}" stroke-width="{width}" stroke-linecap="round"/>' for d in arcs)
-
-
-def _arc(cx, cy, r, a0, a1):
-    import math
-    x0, y0 = cx + r * math.cos(math.radians(a0)), cy + r * math.sin(math.radians(a0))
-    x1, y1 = cx + r * math.cos(math.radians(a1)), cy + r * math.sin(math.radians(a1))
-    large = 1 if (a1 - a0) % 360 > 180 else 0
-    return f"M{x0:.1f} {y0:.1f} A{r:.1f} {r:.1f} 0 {large} 1 {x1:.1f} {y1:.1f}"
-
-
-def chip(x, y, text, p, filled=False):
-    w = 22 + len(text) * 8.2
-    bg = p["accent"] if filled else p["surfaceHighest"]
-    fg = p["onAccent"] if filled else p["text"]
-    return (f'<rect x="{x}" y="{y}" width="{w:.0f}" height="34" rx="17" fill="{bg}"/>'
-            f'<text x="{x + w / 2:.0f}" y="{y + 22}" text-anchor="middle" font-family="{FONT}" font-size="14" '
-            f'font-weight="600" fill="{fg}">{escape(text)}</text>'), w
 
 
 def defs(p, mode, extra=""):
@@ -100,60 +71,50 @@ def defs(p, mode, extra=""):
 
 
 def banner(p, mode):
-    """Hero: badge, title, tagline and chips on the left; a stylized login screen on the right."""
-    W, H = 1280, 440
-    sx, sy, sw, sh = 700, 56, 520, 328   # the little screen
-    cx = sx + sw / 2
-    parts = [defs(p, mode, f'''<linearGradient id="wall" x1="0" y1="0" x2="1" y2="1">
-    <stop offset="0" stop-color="{p["accent"]}" stop-opacity=".55"/>
-    <stop offset=".55" stop-color="{p["accent3"]}" stop-opacity=".35"/>
-    <stop offset="1" stop-color="{p["accent2"]}" stop-opacity=".5"/>
+    """A Material lock badge over the greeter's layered purple wallpaper."""
+    light = mode == "light"
+    ink = "#30164e" if light else "#f8f3ff"
+    accent = "#7136a1" if light else "#d6afff"
+    glow = "#d8b7ff" if light else "#502484"
+    fold = "#c090fa" if light else "#864ec9"
+    petals = "".join(f'<circle cx="0" cy="-71" r="40" transform="rotate({a})"/>' for a in range(0, 360, 30))
+    return svg(1280, 336, f'''<defs>
+  <clipPath id="frame"><rect width="1280" height="336" rx="36"/></clipPath>
+  <radialGradient id="sky" cx=".81" cy=".38" r=".72">
+    <stop stop-color="{glow}"/><stop offset="1" stop-color="{p["bg"]}"/>
+  </radialGradient>
+  <linearGradient id="fold" x2=".9" y2=".3">
+    <stop stop-color="{p["bg"]}"/><stop offset="1" stop-color="{fold}"/>
   </linearGradient>
-  <clipPath id="card"><rect width="{W}" height="{H}" rx="32"/></clipPath>
-  <clipPath id="screen"><rect x="{sx}" y="{sy}" width="{sw}" height="{sh}" rx="22"/></clipPath>
-  <clipPath id="face"><circle cx="{cx}" cy="226" r="26"/></clipPath>'''),
-        f'''<g clip-path="url(#card)">
-  <rect width="{W}" height="{H}" fill="{p["bg"]}"/>
-  <circle cx="1040" cy="40" r="360" fill="url(#blobA)"/>
-  <circle cx="160" cy="430" r="320" fill="url(#blobB)"/>
-  <circle cx="620" cy="-40" r="240" fill="url(#blobC)"/>
-</g>
-<rect x="0.5" y="0.5" width="{W - 1}" height="{H - 1}" rx="32" fill="none" stroke="{p["border"]}"/>''']
-    parts.append(flame(64, 70, 92, p["onAccent"], p["accent2"]))
-    parts.append(f'<text x="64" y="232" font-family="{FONT}" font-size="64" font-weight="800" fill="{p["text"]}" letter-spacing="-1.5">Flamenco Greeter</text>')
-    parts.append(f'<text x="66" y="272" font-family="{FONT}" font-size="22" fill="{p["textDim"]}">The Flamenco lock screen, at login.</text>')
-    parts.append(f'<text x="66" y="302" font-family="{FONT}" font-size="22" fill="{p["textDim"]}">A greetd greeter built with Quickshell.</text>')
-    x = 64
-    for i, t in enumerate(["greetd", "niri · Hyprland · sway", "Material 3", "Fingerprint"]):
-        c, w = chip(x, 338, t, p, filled=i == 0)
-        parts.append(c)
-        x += w + 10
-
-    # stylized login screen: blurred wallpaper, clock, avatar, password pill, session + power row
-    parts.append(f'''<g filter="url(#soft)"><rect x="{sx}" y="{sy}" width="{sw}" height="{sh}" rx="22" fill="{p["surface"]}"/></g>
-<g clip-path="url(#screen)">
-  <rect x="{sx}" y="{sy}" width="{sw}" height="{sh}" fill="url(#wall)"/>
-  <circle cx="1150" cy="330" r="120" fill="{p["accent"]}" opacity=".25"/>
-  <circle cx="780" cy="120" r="90" fill="{p["accent2"]}" opacity=".18"/>
-  <rect x="{sx}" y="{sy}" width="{sw}" height="{sh}" fill="{p["bg"]}" opacity=".28"/>
-</g>
-<text x="{cx}" y="142" text-anchor="middle" font-family="{FONT}" font-size="54" font-weight="900" fill="{p["text"]}">9:41</text>
-<text x="{cx}" y="168" text-anchor="middle" font-family="{FONT}" font-size="13" fill="{p["text"]}" opacity=".85">Tuesday, 13 October</text>
-<circle cx="{cx}" cy="226" r="28" fill="{p["text"]}" opacity=".6"/>
-<circle cx="{cx}" cy="226" r="26" fill="{p["accent"]}"/>
-<text x="{cx}" y="236" text-anchor="middle" font-family="{FONT}" font-size="26" font-weight="800" fill="{p["onAccent"]}">F</text>
-<text x="{cx}" y="279" text-anchor="middle" font-family="{FONT}" font-size="14" font-weight="700" fill="{p["text"]}">flamenco</text>
-<rect x="{cx - 110}" y="292" width="220" height="36" rx="18" fill="{p["surface"]}" opacity=".85" stroke="{p["accent"]}" stroke-width="2"/>
-<text x="{cx - 12}" y="315" text-anchor="middle" font-family="{FONT}" font-size="11.5" fill="{p["textDim"]}">Scan your finger on the reader</text>
-{fingerprint(cx + 88, 308, 9, p["accent"], 1.6)}
-<rect x="{cx - 96}" y="342" width="74" height="28" rx="14" fill="{p["surface"]}" opacity=".85"/>
-<rect x="{cx - 86}" y="352" width="12" height="9" rx="2" fill="none" stroke="{p["accent"]}" stroke-width="1.6"/>
-<rect x="{cx - 68}" y="353" width="36" height="7" rx="3.5" fill="{p["text"]}" opacity=".7"/>
-<circle cx="{cx + 2}" cy="356" r="14" fill="{p["surfaceHigh"]}"/>
-<circle cx="{cx + 34}" cy="356" r="14" fill="{p["surfaceHigh"]}"/>
-<circle cx="{cx + 66}" cy="356" r="14" fill="{p["surfaceHigh"]}"/>
-<circle cx="{cx + 66}" cy="356" r="6" fill="none" stroke="{p["error"]}" stroke-width="1.8"/>''')
-    return svg(W, H, "\n".join(parts), "Flamenco Greeter: the Flamenco lock screen, at login")
+  <linearGradient id="badge" x2=".8" y2="1">
+    <stop stop-color="#ecd7ff"/><stop offset="1" stop-color="#ac73ff"/>
+  </linearGradient>
+</defs>
+<g clip-path="url(#frame)">
+  <rect width="1280" height="336" fill="url(#sky)"/>
+  <path d="M330 336C600 237 808 395 1055 158Q1210 5 1280 24V336Z" fill="url(#fold)"/>
+  <path d="M0 296C315 384 522 223 807 290S1190 124 1280 136V336H0Z" fill="url(#fold)" opacity=".62"/>
+  <path d="M520 336Q678 274 932 318T1280 229V336Z" fill="{p["bg"]}" opacity=".56"/>
+  <g font-family="{FONT}">
+    {flame(66, 52, 58, "#321651", "#d1aeff")}
+    <text x="140" y="88" fill="{accent}" font-size="17" font-weight="700" letter-spacing="4">FLAMENCO SHELL</text>
+    <text x="68" y="197" font-size="78" font-weight="bold" letter-spacing="-3" fill="{ink}">Flamenco <tspan fill="{accent}">Greeter</tspan></text>
+    <text x="73" y="251" font-size="26" fill="{ink}">A Wayland login screen for greetd</text>
+  </g>
+  <g transform="translate(1026 166) rotate(-12)">
+    <ellipse rx="194" ry="81" fill="none" stroke="{accent}" stroke-width="2" opacity=".65"/>
+    <circle cx="-165" cy="43" r="7" fill="{accent}"/>
+    <g fill="url(#badge)">
+      <g fill="#cba4ff">{petals}</g>
+      <circle r="91"/>
+    </g>
+    <path d="M-29 -5V-26A29 29 0 0 1 29 -26V-5" fill="none" stroke="#321651" stroke-width="13"/>
+    <rect x="-46" y="-12" width="92" height="73" rx="20" fill="#321651"/>
+    <path d="M0 18V34" stroke="#e6d1ff" stroke-width="12" stroke-linecap="round"/>
+    <circle cy="17" r="10" fill="#e6d1ff"/>
+  </g>
+  <path fill="{ink}" d="M865 46Q865 69 842 69Q865 69 865 92Q865 69 888 69Q865 69 865 46M1178 205Q1178 235 1148 235Q1178 235 1178 265Q1178 235 1208 235Q1178 235 1178 205"/>
+</g>''', "Flamenco Greeter — A Wayland login screen for greetd")
 
 
 def flow(p, mode):
@@ -221,7 +182,7 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     for mode in ("dark", "light"):
         p = schemes["flamenco"][mode]
-        (out / f"banner-{mode}.svg").write_text(banner(p, mode))
+        (out / f"banner-{mode}.svg").write_text(banner(schemes.get("noir", schemes["flamenco"])[mode], mode))
         (out / f"flow-{mode}.svg").write_text(flow(p, mode))
     print(f"wrote banners and diagrams to {out}")
 
