@@ -49,9 +49,9 @@ Column {
             spacing: 10
             GreeterChip { visible: status.network !== ""; icon: "wifi"; label: status.network }
             GreeterChip {
-                visible: GreeterPower.hasBattery
+                visible: Power.hasBattery
                 icon: "battery_full"
-                label: GreeterPower.percent + "%" + (GreeterPower.charging ? " • AC" : "")
+                label: Power.percent + "%" + (Power.charging ? " • AC" : "")
             }
             GreeterChip { visible: status.volume !== ""; icon: "volume_up"; label: status.volume }
             GreeterChip { icon: "keyboard"; label: status.layout }

@@ -899,7 +899,8 @@ def cmd_fingerprint(args: list[str]) -> int:
 # test-loads the UI off-screen before starting the compositor, counts crashes,
 # and falls back to greetd's text login (agreety) with the reason on screen.
 
-SHARED_LINKS = ("Commons", "Widgets", "assets", "Services/Time.qml", "Services/Weather.qml")
+SHARED_LINKS = ("Commons", "Widgets", "assets", "Services/Time.qml", "Services/Weather.qml",
+                "Services/WeatherSource.qml", "Services/LoginLayout.qml", "Modules/LoginWidgets")
 CRASH_LIMIT, CRASH_WINDOW = 3, 300      # this many crashes within this many seconds → text login
 
 

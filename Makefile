@@ -7,10 +7,10 @@ BIN       := $(DESTDIR)$(PREFIX)/bin
 # and the Time + Weather services so the login screen uses the shell's exact code.
 SHELL_DIR ?= $(PREFIX)/share/flamenco-shell/shell
 # For `make dev`: a flamenco-shell checkout next to this one.
-DEV_SHELL ?= $(abspath ../flamenco-shell/shell)
+DEV_SHELL ?= $(abspath $(firstword $(wildcard ../Flamenco/shell ../flamenco-shell/shell)))
 
-SHARED    := Commons Widgets assets
-SERVICES  := Time Weather
+SHARED    := Commons Widgets assets Modules/LoginWidgets
+SERVICES  := Time Weather WeatherSource LoginLayout
 
 .PHONY: dev unlink install uninstall preview check
 
@@ -32,6 +32,10 @@ check:
 	@rm -rf bin/__pycache__
 
 install:
+	install -Dm644 data/widgets.py $(DESTDIR)$(PREFIX)/lib/flamenco-greeter/widgets.py
+	install -Dm644 -t $(DESTDIR)$(PREFIX)/lib/systemd/system data/systemd/flamenco-widgets.socket data/systemd/flamenco-widgets@.service
+	install -d $(DESTDIR)$(PREFIX)/lib/systemd/system/sockets.target.wants
+	ln -sfn ../flamenco-widgets.socket $(DESTDIR)$(PREFIX)/lib/systemd/system/sockets.target.wants/flamenco-widgets.socket
 	install -d $(SHARE)/greeter
 	cp -r --no-preserve=ownership greeter/shell.qml greeter/Modules greeter/Services $(SHARE)/greeter/
 	rm -f $(foreach s,$(SERVICES),$(SHARE)/greeter/Services/$(s).qml)
@@ -49,6 +53,10 @@ install:
 	install -Dm644 examples/flamenco-biri.kdl $(SHARE)/examples/flamenco-biri.kdl
 
 uninstall:
+	rm -f $(DESTDIR)$(PREFIX)/lib/flamenco-greeter/widgets.py \
+	      $(DESTDIR)$(PREFIX)/lib/systemd/system/flamenco-widgets.socket \
+	      $(DESTDIR)$(PREFIX)/lib/systemd/system/flamenco-widgets@.service \
+	      $(DESTDIR)$(PREFIX)/lib/systemd/system/sockets.target.wants/flamenco-widgets.socket
 	rm -rf $(SHARE)
 	rm -f $(BIN)/flamenco-greeter \
 	      $(DESTDIR)$(PREFIX)/lib/sysusers.d/flamenco-greeter.conf \

@@ -1,0 +1,9 @@
+[Unit]
+Description=Flamenco login and lock screen widget layout
+
+[Socket]
+ListenStream=/run/flamenco-widgets.sock
+Accept=yes
+SocketMode=0666
+MaxConnections=12
+MaxConnectionsPerSource=4

@@ -1,4 +1,12 @@
+start_widgets() {
+    if [ -d /run/systemd/system ]; then
+        systemctl daemon-reload
+        systemctl start flamenco-widgets.socket
+    fi
+}
+
 post_install() {
+    start_widgets
     echo ">> Flamenco Greeter installed."
     echo ">>   flamenco-greeter enable   make greetd (with the Flamenco greeter) the display manager"
     echo ">>   flamenco-greeter sync     bring your theme, wallpaper and avatar to the login screen"
@@ -8,6 +16,7 @@ post_install() {
 }
 
 post_upgrade() {
+    start_widgets
     # refresh the fingerprint block flamenco-greeter manages in /etc/pam.d/greetd (no-op when current)
     if grep -q "BEGIN flamenco-greeter fingerprint" /etc/pam.d/greetd 2>/dev/null; then
         flamenco-greeter fingerprint enable

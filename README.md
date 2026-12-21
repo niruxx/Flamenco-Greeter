@@ -9,6 +9,14 @@ Click the username above the password field to choose an account or enter anothe
 
 Click the status indicators to show Bluetooth status and accessibility controls. F6 toggles high contrast. In the widget editor, **Reset position** returns the clock to the center above the login field. The media player appears when a player is available to the greeter.
 
+### Shared login and lock screen widgets
+
+With Flamenco Shell 1.0.0rc1-21 and Greeter 1.0.0rc1-4 or newer, press and hold the background on either screen to edit the same layout. Choose **Done** to return to password entry. The existing greeter layout takes precedence over older per-user lock screen positions. Widget sizes, positions, notes, weather location, clock style and built-in control positions persist across logins. Available media, session controls and live readings depend on the session.
+
+**Everyone who can see the login screen can read the widgets.** Keep private information out of notes. Run `flamenco-greeter widgets lock` to disable editing on both screens or `flamenco-greeter widgets unlock` to allow it again.
+
+The Arch package starts `flamenco-widgets.socket`. For a manual install, run `sudo systemctl daemon-reload` and `sudo systemctl start flamenco-widgets.socket`. The service runs as the greeter and shares only the widget layout with active users. Preview mode uses a temporary copy.
+
 ## Screenshots
 
 ![Black and purple login screen with session choices, floating power controls and the media player](docs/screenshots/login-dark.png)

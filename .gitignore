@@ -14,3 +14,6 @@ greeter/Services/Weather.qml
 
 # keep released packages
 !History Builds/**/*.pkg.tar.zst
+greeter/Modules/LoginWidgets
+greeter/Services/WeatherSource.qml
+greeter/Services/LoginLayout.qml

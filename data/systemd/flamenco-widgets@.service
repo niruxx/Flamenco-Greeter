@@ -1,0 +1,15 @@
+[Unit]
+Description=Flamenco widget layout request
+
+[Service]
+User=greeter
+ExecStart=/usr/bin/python -I /usr/lib/flamenco-greeter/widgets.py serve
+StandardInput=socket
+StandardOutput=socket
+RuntimeMaxSec=10
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectHome=yes
+ProtectSystem=strict
+ReadWritePaths=/var/cache/flamenco-greeter
+RestrictAddressFamilies=AF_UNIX
