@@ -1,13 +1,18 @@
 import QtQuick
 import Quickshell.Io
 import qs.Services
+import qs.Commons
 
 Column {
     id: status
-    spacing: 8
+    spacing: 10
     property string network: ""
     property string volume: ""
-    property string layout: Qt.inputMethod.locale.name.split("_").pop()
+    readonly property string layout: {
+        const locale = Qt.inputMethod.locale.name
+        return locale === "C" ? (Settings.data.keyboard.layout.split(",")[0] || "us").toUpperCase()
+                              : locale.split("_").pop()
+    }
     Process {
         id: wifi
         command: ["nmcli", "-t", "-e", "no", "-f", "ACTIVE,SSID", "dev", "wifi", "list", "--rescan", "no"]
@@ -33,21 +38,29 @@ Column {
         running: status.visible
         onTriggered: { wifi.running = true; audio.running = true; bluetooth.running = true }
     }
-    Row {
+    MouseArea {
         anchors.right: parent.right
-        spacing: 8
-        GreeterChip { visible: status.network !== ""; icon: "wifi"; label: status.network }
-        GreeterChip {
-            visible: GreeterPower.hasBattery
-            icon: "battery_full"
-            label: GreeterPower.percent + "%" + (GreeterPower.charging ? " • AC" : "")
+        width: indicators.width
+        height: indicators.height
+        cursorShape: Qt.PointingHandCursor
+        onClicked: status.expanded = !status.expanded
+        Row {
+            id: indicators
+            spacing: 10
+            GreeterChip { visible: status.network !== ""; icon: "wifi"; label: status.network }
+            GreeterChip {
+                visible: GreeterPower.hasBattery
+                icon: "battery_full"
+                label: GreeterPower.percent + "%" + (GreeterPower.charging ? " • AC" : "")
+            }
+            GreeterChip { visible: status.volume !== ""; icon: "volume_up"; label: status.volume }
+            GreeterChip { icon: "keyboard"; label: status.layout }
         }
-        GreeterChip { visible: status.volume !== ""; icon: "volume_up"; label: "Output: " + status.volume }
     }
     Row {
+        visible: status.expanded
         anchors.right: parent.right
-        spacing: 8
-        GreeterChip { visible: status.layout !== "C"; icon: "keyboard"; label: "Layout: " + status.layout }
+        spacing: 10
         GreeterChip { visible: bluetooth.powered; icon: "bluetooth"; label: "Bluetooth" }
         GreeterChip {
             icon: "accessibility_new"
@@ -56,6 +69,7 @@ Column {
             onActivated: status.highContrast = !status.highContrast
         }
     }
+    property bool expanded: false
     property bool highContrast: false
     Process {
         id: bluetooth

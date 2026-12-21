@@ -10,11 +10,10 @@ Rectangle {
     property bool action: interactive
     signal activated()
 
-    implicitWidth: contents.width + (interactive ? 30 : 20)
-    implicitHeight: interactive ? 38 : 30
+    implicitWidth: contents.width + (interactive ? 32 : 23)
+    implicitHeight: interactive ? 48 : 34
     radius: height / 2
-    color: "#ed251d32"
-    border.color: "#555f5075"
+    color: interactive ? "#423d55" : "#e6191622"
     Row {
         id: contents
         anchors.centerIn: parent
@@ -22,7 +21,8 @@ Rectangle {
         GreeterIcon {
             visible: chip.icon !== ""
             icon: chip.icon
-            size: chip.interactive ? 18 : 15
+            fill: 1
+            size: chip.interactive ? 19 : 17
             color: caption.color
             anchors.verticalCenter: parent.verticalCenter
         }
@@ -30,9 +30,9 @@ Rectangle {
             id: caption
             width: Math.min(implicitWidth, 145)
             elide: Text.ElideRight
-            font.pixelSize: chip.interactive ? 12 : 11
+            font.pixelSize: chip.interactive ? 15 : 14
             font.weight: Font.Medium
-            color: "#f5ecff"
+            color: "#f0eefb"
             anchors.verticalCenter: parent.verticalCenter
         }
     }

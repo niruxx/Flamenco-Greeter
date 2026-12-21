@@ -10,14 +10,14 @@ Rectangle {
     width: 356
     height: 152
     radius: 28
-    color: Theme.alpha(Theme.surfaceHigh, 0.96)
+    color: "#fa191622"
 
     ClippingRectangle {
         x: 16; y: 16
         width: 120; height: 120
         radius: 16
-        color: Theme.accentContainer
-        GreeterIcon { anchors.centerIn: parent; icon: "music_note"; color: Theme.onAccentContainer; size: 36 }
+        color: "#423d55"
+        GreeterIcon { anchors.centerIn: parent; icon: "music_note"; color: "#f0eefb"; size: 36 }
         Image {
             anchors.fill: parent
             source: media.player?.trackArtUrl ?? ""
@@ -36,13 +36,14 @@ Rectangle {
             elide: Text.ElideRight
             text: media.player?.trackTitle || media.player?.identity || ""
             font.pixelSize: 16
+            color: "#f0eefb"
             font.weight: Font.Medium
         }
         FText {
             width: parent.width
             elide: Text.ElideRight
             text: media.player?.trackArtist || media.player?.identity || ""
-            color: Theme.textDim
+            color: "#afa9c1"
             font.pixelSize: 14
         }
         FSeekBar {
@@ -51,8 +52,12 @@ Rectangle {
             motionArea: "lock"
             length: Math.max(0, media.player?.length ?? 0)
             position: length > 0 ? media.player.position : 0
-            playing: length > 0 && !!media.player?.isPlaying
-            seekable: false
+            accent: "#c8b8ff"
+            seekable: length > 0 && !!media.player?.canSeek
+            onSeek: fraction => {
+                if (media.player?.canSeek)
+                    media.player.position = fraction * length
+            }
         }
         Timer {
             running: media.visible && !!media.player?.isPlaying
@@ -72,13 +77,13 @@ Rectangle {
                     width: index === 1 ? 64 : 48
                     height: 48
                     radius: index === 1 && media.player?.isPlaying ? 16 : 24
-                    color: index === 1 ? Theme.accent : "transparent"
+                    color: index === 1 ? "#c8b8ff" : "transparent"
                     GreeterIcon {
                         anchors.centerIn: parent
                         icon: button.modelData
-                        size: 24
+                        size: 30
                         fill: 1
-                        color: button.index === 1 ? Theme.onAccent : Theme.text
+                        color: button.index === 1 ? "black" : "#f0eefb"
                     }
                     StateLayer {
                         onClicked: {

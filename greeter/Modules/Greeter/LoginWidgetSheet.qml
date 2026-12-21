@@ -86,7 +86,7 @@ Rectangle {
             FButton {
                 text: "Reset position"
                 icon: "restart_alt"
-                onClicked: GreeterWidgets.moveClock(0.5, 0.5)
+                onClicked: GreeterWidgets.moveClock(0.5, -1)
             }
         }
 

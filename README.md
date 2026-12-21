@@ -5,6 +5,10 @@
 
 Flamenco Greeter is a Wayland login screen for [Flamenco Shell](https://github.com/niruxx/Flamenco). It runs with greetd and Quickshell. Choose a desktop session, sign in, or press and hold the background to arrange widgets.
 
+Click the username above the password field to choose an account or enter another username. **Session** opens the desktop picker. Hold the eye to reveal the password and release to hide it. Press Enter or click the arrow to sign in.
+
+Click the status indicators to show Bluetooth status and accessibility controls. F6 toggles high contrast. In the widget editor, **Reset position** returns the clock to the center above the login field. The media player appears when a player is available to the greeter.
+
 ## Screenshots
 
 ![Black and purple login screen with session choices, floating power controls and the media player](docs/screenshots/login-dark.png)

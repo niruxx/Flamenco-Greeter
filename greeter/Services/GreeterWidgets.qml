@@ -26,7 +26,7 @@ Singleton {
 
     function moveClock(x, y) {
         adapter.clockX = Math.max(0, Math.min(1, x));
-        adapter.clockY = Math.max(0, Math.min(1, y));
+        adapter.clockY = y === -1 ? -1 : Math.max(0, Math.min(1, y));
         save();
     }
 
@@ -108,8 +108,8 @@ Singleton {
             property var widgets: []
             property bool locked: false
             property string clockStyle: "Google Sans"
-            property real clockX: 0
-            property real clockY: 0
+            property real clockX: 0.5
+            property real clockY: -1  // center above login until moved
         }
     }
 }
