@@ -34,7 +34,7 @@ The Arch package starts `flamenco-widgets.socket`. For a manual install, run `su
 
 ## Install
 
-Install **Flamenco Shell** system-wide, plus **greetd**, **Quickshell**, **Python 3.11+** and one compositor (**niri**, **Hyprland** or **Sway**). The greeter expects the shell files in `/usr/share/flamenco-shell/shell`.
+Install **Flamenco Shell** system-wide, plus **greetd**, **Quickshell**, **Python 3.11+** and one compositor (**niri**, **Hyprland**, **Sway**, **Umbriel**, **Mango** or **labwc** 0.7.2+). The greeter expects the shell files in `/usr/share/flamenco-shell/shell`.
 
 ### From a package
 
@@ -74,7 +74,7 @@ To use Flamenco Greeter at startup, run the following command and review the pro
 flamenco-greeter enable
 ```
 
-**Confirming makes greetd your default display manager.** The command backs up any existing greetd configuration and detects your compositor. To choose one explicitly, use `flamenco-greeter enable hyprland`, for example.
+**Confirming makes greetd your default display manager.** The command backs up any existing greetd configuration and detects your compositor. To choose one explicitly, use `flamenco-greeter enable umbriel`, for example. The names are `niri`, `hyprland`, `sway`, `umbriel`, `mango` and `labwc`. This is only the compositor behind the login screen; you can log in to any installed desktop session from it.
 
 Run `sudo flamenco-greeter doctor` to check the setup. Resolve any errors before rebooting. At the login screen, select your desktop session and enter your password.
 

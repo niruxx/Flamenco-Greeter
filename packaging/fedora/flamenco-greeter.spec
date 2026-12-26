@@ -14,7 +14,7 @@ Requires:       quickshell
 Requires(post): systemd
 Requires(post): systemd-sysusers
 Suggests:       flamenco-shell
-Suggests:       (niri or hyprland or sway)
+Suggests:       (niri or hyprland or sway or umbriel or mangowm or labwc)
 Suggests:       fprintd-pam
 Suggests:       qt6-qtmultimedia
 Suggests:       upower

@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """flamenco-greeter: greetd login screen for Flamenco Shell.
 
-  flamenco-greeter --command niri|hyprland|sway [OPTIONS]   start the greeter (run by greetd)
+  flamenco-greeter --command COMPOSITOR [OPTIONS]   start the greeter (run by greetd)
   flamenco-greeter sync [--quiet] [--no-sudo] copy your theme, wallpaper and avatar to the login screen
-  flamenco-greeter enable [niri|hyprland|sway] point greetd at flamenco-greeter (asks for sudo)
+  flamenco-greeter enable [COMPOSITOR]        point greetd at flamenco-greeter (asks for sudo)
   flamenco-greeter preview [OPTIONS]          try the greeter in a window, with your current theme
       --fingerprint             simulate a fingerprint reader
       --palette NAME            try another palette (or "wallpaper")
@@ -21,8 +21,8 @@
   flamenco-greeter fingerprint --json         reader + PAM state (used by the greeter UI)
 
 Launcher options:
-  --command COMPOSITOR      niri, hyprland or sway (required)
-  -C, --config PATH         compositor config to start from (the greeter's own lines are appended)
+  --command COMPOSITOR      niri, hyprland, sway, umbriel, mango or labwc (required)
+  -C, --config PATH         compositor config to start from (the greeter's own settings are added)
   -p, --path DIR            greeter QML directory (default: the installed one)
   --cache-dir DIR           greeter data directory (default: /var/cache/flamenco-greeter)
   --no-save-session         don't remember the last session
@@ -44,6 +44,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 VERSION = "1.0.0-RC1"
@@ -64,7 +65,9 @@ BIRI_OVERRIDE = Path("/etc/greetd/flamenco-biri.kdl")
 NIRI_OVERRIDES = ("/usr/share/greetd/flamenco-niri.kdl", "/etc/greetd/flamenco-niri.kdl")
 OTHER_DMS = ("sddm", "gdm", "lightdm", "ly", "lxdm", "xdm", "emptty", "cosmic-greeter", "plasmalogin", "lemurs")
 # In automatic selection order.
-COMPOSITORS = {"niri": ("niri",), "hyprland": ("start-hyprland", "Hyprland"), "sway": ("sway",)}
+COMPOSITORS = {"niri": ("niri",), "hyprland": ("start-hyprland", "Hyprland"), "sway": ("sway",),
+               "umbriel": ("umbriel",), "mango": ("mango",), "labwc": ("labwc",)}
+COMPOSITOR_NAMES = "niri, Hyprland, Sway, Umbriel, Mango or labwc"
 
 # Settings sections the login screen reads. Everything else in the user's
 # settings.json (shortcuts, autostart, weather city…) stays in their home.
@@ -557,6 +560,66 @@ def sway_config(base: str, qs_cmd: str, kb: dict) -> str:
     return "\n".join(lines) + "\n"
 
 
+def toml_str(s: str) -> str:
+    return json.dumps(s, ensure_ascii=False)
+
+
+def umbriel_config(base: str, qs_cmd: str, kb: dict, cursor: tuple[str, int] | None) -> str:
+    """`base` is a path: TOML tables can't be repeated, so -C is included. This file wins over it."""
+    # Umbriel wants [drm] in the main file whenever an included one has it
+    lines = ["# flamenco-greeter"] + ([f"[include]\nfiles = [{toml_str(base)}]", "[drm]"] if base else [])
+    lines += ["[general]", f"autostart = [{toml_str(qs_cmd + '; umbriel msg session-quit skip-confirmation')}]",
+              "show_cheatsheet = false", "xwayland = false",
+              '[environment]\nFLAMENCO_GREETER = "1"',
+              '[colors]\nbackground = "#000000"', "[input.keyboard]"]
+    lines += [f"{k} = {toml_str(kb[k])}" for k in ("layout", "variant", "options", "model") if kb.get(k)]
+    lines += [f"repeat_delay = {int(kb.get('repeatDelay', 600))}", f"repeat_rate = {int(kb.get('repeatRate', 25))}",
+              f"numlock_toggle = {'true' if kb.get('numlock', True) else 'false'}"]
+    if cursor:
+        lines.append(f"[input.cursor]\ntheme = {toml_str(cursor[0])}\nsize = {cursor[1]}")
+    lines += [f"[hot_corners.{c}]\nenabled = false" for c in ("top_left", "top_right", "bottom_left", "bottom_right")]
+    return "\n".join(lines) + "\n"
+
+
+def mango_config(base: str, kb: dict, cursor: tuple[str, int] | None) -> str:
+    """`base` is a path (Mango reads .conf and .toml). The UI is started with `mango -s`:
+    config values are cut off at 255 bytes."""
+    lines = ["# flamenco-greeter"] + ([f"source={base}"] if base else [])
+    lines += ["env=FLAMENCO_GREETER,1", "enable_hotarea=0"]
+    lines += [f"xkb_rules_{k}={kb[k]}" for k in ("layout", "variant", "options", "model") if kb.get(k)]
+    lines += [f"repeat_delay={int(kb.get('repeatDelay', 600))}", f"repeat_rate={int(kb.get('repeatRate', 25))}",
+              f"numlock_on={1 if kb.get('numlock', True) else 0}"]
+    if cursor:
+        lines += [f"cursor_theme={cursor[0]}", f"cursor_size={cursor[1]}"]
+    return "\n".join(lines) + "\n"
+
+
+def labwc_config(base: str, kb: dict) -> str:
+    """rc.xml. The keyboard layout isn't part of it: labwc takes XKB_DEFAULT_* from the environment."""
+    ns = "{http://openbox.org/3.4/rc}"
+    root = ET.fromstring(base) if base.strip() else ET.Element("labwc_config")
+    for e in root.iter():
+        if isinstance(e.tag, str):
+            e.tag = e.tag.removeprefix(ns)
+
+    def child(parent, tag):
+        found = parent.find(tag)
+        return ET.SubElement(parent, tag) if found is None else found
+
+    keyboard, mouse = child(root, "keyboard"), child(root, "mouse")
+    for tag, value in (("repeatRate", int(kb.get("repeatRate", 25))), ("repeatDelay", int(kb.get("repeatDelay", 600))),
+                       ("numlock", "on" if kb.get("numlock", True) else "off")):
+        child(keyboard, tag).text = str(value)
+    # Without any binding of its own labwc loads its defaults, and Super+Return would
+    # open a terminal on the login screen. A binding that does nothing prevents that.
+    if keyboard.find("keybind") is None:
+        ET.SubElement(ET.SubElement(keyboard, "keybind", key="W-Return"), "action", name="None")
+    if mouse.find("context") is None:
+        bind = ET.SubElement(ET.SubElement(mouse, "context", name="Root"), "mousebind", button="Right", action="Press")
+        ET.SubElement(bind, "action", name="None")
+    return '<?xml version="1.0"?>\n' + ET.tostring(root, encoding="unicode") + "\n"
+
+
 def installed_compositor(preferred: str = "") -> str | None:
     for name in dict.fromkeys((preferred, *COMPOSITORS)):
         if any(shutil.which(binary) for binary in COMPOSITORS.get(name, ())):
@@ -608,7 +671,7 @@ def cmd_launch(args: list[str]) -> int:
         return text_login("Quickshell (qs) is not installed", cache)
     selected = installed_compositor(compositor)
     if not selected:
-        return text_login("no supported compositor found (install niri, Hyprland or sway)", cache)
+        return text_login(f"no supported compositor found (install {COMPOSITOR_NAMES})", cache)
     if selected != compositor:
         print(f"flamenco-greeter: {compositor} unavailable, using {selected}", file=sys.stderr)
         compositor = selected
@@ -664,6 +727,7 @@ def cmd_launch(args: list[str]) -> int:
     except OSError as e:
         print(f"flamenco-greeter: ignoring -C {base_cfg}: {e}", file=sys.stderr)
         base = ""
+    base_path = str(Path(base_cfg).resolve()) if base else ""
     gen = cache / "state"
     if compositor == "niri":
         cfg = gen / "niri.kdl"
@@ -683,6 +747,41 @@ def cmd_launch(args: list[str]) -> int:
         cfg.write_text(hypr_lua_config(base, qs_cmd, kb) if lua else hypr_conf_config(base, qs_cmd, kb))
         argv = (["start-hyprland", "--", "--config", str(cfg)] if shutil.which("start-hyprland")
                 else ["Hyprland", "-c", str(cfg)])
+    elif compositor == "umbriel":
+        cfg = gen / "umbriel.toml"
+        cfg.write_text(umbriel_config(base_path, qs_cmd, kb, cursor))
+        problem = umbriel_invalid(cfg)
+        if problem and base_path:
+            print(f"flamenco-greeter: umbriel config invalid ({problem}); retrying without -C", file=sys.stderr)
+            cfg.write_text(umbriel_config("", qs_cmd, kb, cursor))
+            problem = umbriel_invalid(cfg)
+        if problem:
+            # Umbriel would start with its defaults, without the greeter
+            return text_login(f"its umbriel config is invalid: {problem}", cache)
+        argv = ["umbriel", "-c", str(cfg)]
+    elif compositor == "mango":
+        cfg = gen / "mango.conf"
+        cfg.write_text(mango_config(base_path, kb, cursor))
+        problem = mango_invalid(cfg)
+        if problem:
+            # Mango skips lines it doesn't know, and -s starts the greeter regardless
+            print(f"flamenco-greeter: mango config has errors ({problem})"
+                  + ("; starting without -C" if base_path else ""), file=sys.stderr)
+            cfg.write_text(mango_config("", kb, cursor))
+        # MangoWC, before it became MangoWM, has `mmsg -d`
+        argv = ["mango", "-c", str(cfg), "-s", f"{qs_cmd}; mmsg dispatch quit || mmsg -d quit"]
+    elif compositor == "labwc":
+        # its own directory, so that no autostart or menu from /etc/xdg/labwc is used
+        cfg = gen / "labwc"
+        cfg.mkdir(exist_ok=True)
+        try:
+            rc = labwc_config(base, kb)
+        except ET.ParseError as e:
+            print(f"flamenco-greeter: ignoring -C {base_cfg}: {e}", file=sys.stderr)
+            rc = labwc_config("", kb)
+        (cfg / "rc.xml").write_text(rc)
+        env.update({f"XKB_DEFAULT_{k.upper()}": kb[k] for k in ("layout", "variant", "options", "model") if kb.get(k)})
+        argv = ["labwc", "-C", str(cfg), "-S", qs_cmd]   # -S: labwc quits when the greeter does
     else:
         cfg = gen / "sway.conf"
         cfg.write_text(sway_config(base, qs_cmd, kb))
@@ -1024,6 +1123,21 @@ def niri_invalid(cfg: Path) -> str:
     return lines[-1] if lines else f"niri validate exited with {code}"
 
 
+def umbriel_invalid(cfg: Path) -> str:
+    """'' when Umbriel accepts the config, else its complaint."""
+    code, out, err = run_out(["umbriel", "config", "validate", "-c", str(cfg)])
+    lines = [l.strip() for l in strip_ansi(out + "\n" + err).splitlines()
+             if l.strip() and l.strip() != "configuration invalid"]
+    return "" if code == 0 else lines[0] if lines else f"umbriel config validate exited with {code}"
+
+
+def mango_invalid(cfg: Path) -> str:
+    """'' when Mango accepts the config, else its complaint."""
+    code, out, err = run_out(["mango", "-c", str(cfg), "-p"])
+    lines = [l.strip() for l in strip_ansi(out + "\n" + err).splitlines() if l.strip()]
+    return "" if code == 0 else lines[-1] if lines else f"mango -p exited with {code}"
+
+
 def fallback_command(cache: Path) -> str:
     """What the text login starts: the remembered session, else the first one, else a shell."""
     sessions = list_sessions()
@@ -1214,7 +1328,7 @@ def cmd_widgets(args: list[str]) -> int:
 def cmd_enable(args: list[str]) -> int:
     compositor = args[0] if args else installed_compositor()
     if compositor is None:
-        return die("install niri, Hyprland or sway before enabling the greeter")
+        return die(f"install {COMPOSITOR_NAMES} before enabling the greeter")
     if compositor not in COMPOSITORS:
         return die(f"compositor must be one of: {', '.join(COMPOSITORS)}")
     exe = "/usr/bin/flamenco-greeter" if Path("/usr/bin/flamenco-greeter").exists() else str(SELF)
@@ -1469,10 +1583,11 @@ def check_dependencies(r: Report, conf: dict):
         if preferred and preferred != comp:
             r.info(f"{preferred} unavailable, using {comp} without -C")
         binary = "Hyprland" if comp == "hyprland" else comp
-        ver = tool_version([binary, "--version"]) or pkg_version(binary.lower())
+        ver = (tool_version([binary, "-v" if comp == "mango" else "--version"])
+               or pkg_version({"mango": "mangowm"}.get(comp, binary.lower())))
         r.ok(f"{binary} {ver} (the compositor the greeter runs in)".replace("  ", " "))
     else:
-        r.err("no supported compositor found", "install niri, Hyprland or sway")
+        r.err("no supported compositor found", f"install {COMPOSITOR_NAMES}")
 
     r.ok(f"Python {sys.version.split()[0]}")
     if qt_module("QtMultimedia") is False:
@@ -1540,7 +1655,7 @@ def check_greetd(r: Report) -> dict:
                 if not (shutil.which(exe) or os.access(exe, os.X_OK)):
                     r.err(f"the command `{exe}` doesn't exist", f"fix the path in {GREETD_CONFIG}")
                 if opts["compositor"] not in COMPOSITORS:
-                    r.err(f"--command is `{opts['compositor'] or 'missing'}`; it must be niri, hyprland or sway",
+                    r.err(f"--command is `{opts['compositor'] or 'missing'}`; it must be one of: {', '.join(COMPOSITORS)}",
                           f"fix the command in {GREETD_CONFIG}")
                 else:
                     r.ok(f"runs flamenco-greeter in {opts['compositor']} as {user}")
@@ -1798,6 +1913,26 @@ def check_compositor(r: Report, opts: dict, cache: Path, qml: Path):
             r.ok("the sway config the launcher writes is valid")
         else:
             r.err("the sway config the launcher writes is invalid", "check -C", (out + "\n" + err).strip().splitlines()[-3:])
+    elif comp in ("umbriel", "mango"):
+        base_path = str(Path(opts["config"]).resolve()) if base else ""
+        with tempfile.TemporaryDirectory(prefix="flamenco-greeter-doctor-") as tmp:
+            cfg = Path(tmp) / "config"
+            if comp == "umbriel":
+                cfg.write_text(umbriel_config(base_path, "true", kb, None))
+                problem = umbriel_invalid(cfg)
+            else:
+                cfg.write_text(mango_config(base_path, kb, None))
+                problem = mango_invalid(cfg)
+        if problem:
+            r.err(f"the {comp} config the launcher writes is invalid", "check -C", [problem])
+        else:
+            r.ok(f"the {comp} config the launcher writes is valid")
+    elif comp == "labwc":
+        try:
+            labwc_config(base, kb)
+            r.ok("the labwc config the launcher writes is well-formed")
+        except ET.ParseError as e:
+            r.err("the labwc config given with -C isn't valid XML, so it's ignored", "check -C", [str(e)])
     else:
         r.info(f"{comp}: config not checked")
     if shutil.which("loginctl"):

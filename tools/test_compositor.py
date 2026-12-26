@@ -1,7 +1,10 @@
+import json
 import os
 import runpy
 import tempfile
+import tomllib
 import unittest
+import xml.etree.ElementTree as ET
 from pathlib import Path
 from unittest.mock import patch
 
@@ -17,6 +20,10 @@ class CompositorTests(unittest.TestCase):
             ({"Hyprland", "sway"}, "", "hyprland"),
             ({"start-hyprland"}, "niri", "hyprland"),
             ({"sway"}, "hyprland", "sway"),
+            ({"sway", "umbriel"}, "", "sway"),
+            ({"umbriel", "labwc"}, "", "umbriel"),
+            ({"mango"}, "niri", "mango"),
+            ({"niri", "labwc"}, "labwc", "labwc"),
             (set(), "niri", None),
         ]:
             with self.subTest(available=available, preferred=preferred), patch(
@@ -50,6 +57,83 @@ class CompositorTests(unittest.TestCase):
             binary, argv, _ = execute.call_args.args
             self.assertEqual(binary, "Hyprland")
             self.assertNotIn("niri-only", Path(argv[-1]).read_text())
+
+
+KB = {"layout": "us,de", "options": "caps:escape", "repeatDelay": 300, "repeatRate": 40, "numlock": False}
+
+
+class LaunchTests(unittest.TestCase):
+    """What each of the newer compositors is started with."""
+
+    def launch(self, name, base=None, invalid=lambda cfg: "", settings=None):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.tmp = Path(tmp.name)
+        (self.tmp / "shell.qml").touch()
+        path = self.tmp / "config/flamenco/settings.json"
+        path.parent.mkdir(parents=True)
+        path.write_text(json.dumps({"keyboard": KB if settings is None else settings}))
+        args = ["--command", name, "--cache-dir", tmp.name, "-p", tmp.name, "--debug"]
+        if base is not None:
+            (self.tmp / "base").write_text(base)
+            args += ["-C", str(self.tmp / "base")]
+        self.fallback = []
+        with patch.dict(os.environ), patch("os.execvpe") as execute, patch("builtins.print"), \
+                patch("shutil.which", side_effect={name}.__contains__), patch.dict(
+                    launch.__globals__, qs_bin=lambda: "qs", ui_loads=lambda *_: (True, ""),
+                    pick_active_theme=lambda *_: None, umbriel_invalid=invalid, mango_invalid=invalid,
+                    text_login=lambda why, cache: self.fallback.append(why) or 1):
+            launch(args)
+            return (execute.call_args.args[1], dict(os.environ)) if execute.called else (None, None)
+
+    def test_umbriel(self):
+        argv, _ = self.launch("umbriel", base="[general]")
+        self.assertEqual(argv[:2], ["umbriel", "-c"])
+        d = tomllib.loads(Path(argv[2]).read_text())
+        self.assertEqual(d["include"]["files"], [str((self.tmp / "base").resolve())])
+        self.assertIn("run-greeter.sh; umbriel msg session-quit skip-confirmation", d["general"]["autostart"][0])
+        self.assertEqual(d["input"]["keyboard"], {"layout": "us,de", "options": "caps:escape", "repeat_delay": 300,
+                                                  "repeat_rate": 40, "numlock_toggle": False})
+        self.assertNotIn("keybinds", d)
+
+    def test_umbriel_invalid(self):
+        argv, _ = self.launch("umbriel", base="x", invalid=lambda c: "bad" if "[include]" in c.read_text() else "")
+        self.assertNotIn("include", tomllib.loads(Path(argv[2]).read_text()))
+        self.assertEqual(self.launch("umbriel", invalid=lambda c: "bad"), (None, None))
+        self.assertIn("bad", self.fallback[0])
+
+    def test_mango(self):
+        argv, _ = self.launch("mango", base="gappih=1")
+        self.assertEqual([argv[0], argv[1], argv[3]], ["mango", "-c", "-s"])
+        self.assertIn("run-greeter.sh; mmsg dispatch quit", argv[4])
+        lines = Path(argv[2]).read_text().splitlines()
+        self.assertIn(f"source={(self.tmp / 'base').resolve()}", lines)
+        for line in ("xkb_rules_layout=us,de", "repeat_rate=40", "numlock_on=0"):
+            self.assertIn(line, lines)
+        # a config Mango complains about doesn't keep the greeter from starting
+        argv, _ = self.launch("mango", base="x", invalid=lambda c: "bad")
+        self.assertNotIn("source=", Path(argv[2]).read_text())
+
+    def test_labwc(self):
+        argv, env = self.launch("labwc")
+        self.assertEqual([argv[0], argv[1], argv[3]], ["labwc", "-C", "-S"])
+        self.assertEqual((env["XKB_DEFAULT_LAYOUT"], env["XKB_DEFAULT_OPTIONS"]), ("us,de", "caps:escape"))
+        root = ET.parse(Path(argv[2]) / "rc.xml").getroot()
+        self.assertEqual(root.findtext("keyboard/repeatDelay"), "300")
+        self.assertEqual(root.findtext("keyboard/numlock"), "off")
+        # any binding keeps labwc from loading its own, which open a terminal
+        self.assertEqual([a.get("name") for a in root.iter("action")], ["None", "None"])
+
+    def test_labwc_base(self):
+        base = """<openbox_config xmlns="http://openbox.org/3.4/rc"><core><gap>4</gap></core><keyboard>
+            <repeatRate>9</repeatRate><keybind key="A-x"><action name="Close"/></keybind></keyboard></openbox_config>"""
+        argv, _ = self.launch("labwc", base=base)
+        root = ET.parse(Path(argv[2]) / "rc.xml").getroot()
+        self.assertEqual(root.findtext("core/gap"), "4")
+        self.assertEqual([e.text for e in root.iter("repeatRate")], ["40"])
+        self.assertEqual([k.get("key") for k in root.iter("keybind")], ["A-x"])
+        argv, _ = self.launch("labwc", base="<broken")
+        self.assertTrue(ET.parse(Path(argv[2]) / "rc.xml"))
 
 
 class BiriTests(unittest.TestCase):

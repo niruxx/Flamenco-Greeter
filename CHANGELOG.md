@@ -1,5 +1,10 @@
 # Flamenco Greeter changelog
 
+## Unreleased
+
+- The login screen can run in Umbriel, Mango and labwc (0.7.2 or newer), as well as niri, Hyprland and Sway. Choose one with `flamenco-greeter enable umbriel`, `mango` or `labwc`. Without a choice, niri, Hyprland and Sway are still preferred when installed. This support is new: Umbriel has been tested without a display, and Mango and labwc have not been run yet.
+- `flamenco-greeter doctor` checks the generated Umbriel, Mango and labwc configs.
+
 ## 1.0.0rc1-4 · 2026-12-21
 
 - The login screen and Meta+L now share widgets, sizes, positions, clock styles and built-in control visibility. Press and hold the background on either screen to edit. The existing greeter layout takes precedence over earlier per-user lock screen positions.

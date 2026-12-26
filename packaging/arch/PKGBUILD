@@ -3,7 +3,7 @@
 # Builds from this local checkout:  cd packaging/arch && makepkg -si
 pkgname=flamenco-greeter
 pkgver=1.0.0rc1
-pkgrel=4
+pkgrel=5
 pkgdesc="greetd login screen for Flamenco Shell, matching its lock screen and theme"
 arch=('any')
 url="https://github.com/niruxx/flamenco-greeter"
@@ -14,6 +14,9 @@ optdepends=(
     'niri: compositor for the login screen (default)'
     'hyprland: compositor for the login screen'
     'sway: compositor for the login screen'
+    'umbriel: compositor for the login screen'
+    'mangowm: compositor for the login screen'
+    'labwc: compositor for the login screen (0.7.2 or newer)'
     'matugen: colors from wallpaper on the login screen'
     'upower: battery on the login screen'
     'networkmanager: Wi-Fi status via nmcli'
