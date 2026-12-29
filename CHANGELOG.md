@@ -1,7 +1,8 @@
 # Flamenco Greeter changelog
 
-## Unreleased
+## 2026.12 · 2026-12-29
 
+- Versions are now dated, as year.month.
 - The login screen can run in Umbriel, Mango and labwc (0.7.2 or newer), as well as niri, Hyprland and Sway. Choose one with `flamenco-greeter enable umbriel`, `mango` or `labwc`. Without a choice, niri, Hyprland and Sway are still preferred when installed. This support is new: Umbriel has been tested without a display, and Mango and labwc have not been run yet.
 - `flamenco-greeter doctor` checks the generated Umbriel, Mango and labwc configs.
 - Sway and Hyprland `.conf` setups now follow your key repeat delay and rate.
