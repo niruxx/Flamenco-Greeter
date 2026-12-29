@@ -4,6 +4,8 @@
 
 - The login screen can run in Umbriel, Mango and labwc (0.7.2 or newer), as well as niri, Hyprland and Sway. Choose one with `flamenco-greeter enable umbriel`, `mango` or `labwc`. Without a choice, niri, Hyprland and Sway are still preferred when installed. This support is new: Umbriel has been tested without a display, and Mango and labwc have not been run yet.
 - `flamenco-greeter doctor` checks the generated Umbriel, Mango and labwc configs.
+- Sway and Hyprland `.conf` setups now follow your key repeat delay and rate.
+- The Fedora package includes the login widget service, and the service starts on Debian, which has no `/usr/bin/python`.
 
 ## 1.0.0rc1-4 · 2026-12-21
 

@@ -30,6 +30,7 @@ preview: dev
 check:
 	python3 -m py_compile bin/flamenco-greeter
 	@rm -rf bin/__pycache__
+	python3 -m unittest discover -s tools -p 'test_*.py'
 
 install:
 	install -Dm644 data/widgets.py $(DESTDIR)$(PREFIX)/lib/flamenco-greeter/widgets.py

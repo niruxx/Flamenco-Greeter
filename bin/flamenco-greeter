@@ -544,7 +544,8 @@ def hypr_conf_config(base: str, qs_cmd: str, kb: dict) -> str:
     for key, field in (("kb_layout", "layout"), ("kb_variant", "variant"), ("kb_options", "options"), ("kb_model", "model")):
         if kb.get(field):
             lines.append(f"    {key} = {kb[field]}")
-    lines += [f"    numlock_by_default = {'true' if kb.get('numlock', True) else 'false'}", "}",
+    lines += [f"    repeat_delay = {int(kb.get('repeatDelay', 600))}", f"    repeat_rate = {int(kb.get('repeatRate', 25))}",
+              f"    numlock_by_default = {'true' if kb.get('numlock', True) else 'false'}", "}",
               f"exec-once = sh -c {shlex.quote(qs_cmd + '; hyprctl dispatch exit')}"]
     return "\n".join(lines) + "\n"
 
@@ -554,6 +555,8 @@ def sway_config(base: str, qs_cmd: str, kb: dict) -> str:
     for key, field in (("xkb_layout", "layout"), ("xkb_variant", "variant"), ("xkb_options", "options"), ("xkb_model", "model")):
         if kb.get(field):
             lines.append(f"input type:keyboard {key} {shlex.quote(kb[field])}")
+    lines += [f"input type:keyboard repeat_delay {int(kb.get('repeatDelay', 600))}",
+              f"input type:keyboard repeat_rate {int(kb.get('repeatRate', 25))}"]
     if kb.get("numlock", True):
         lines.append("input type:keyboard xkb_numlock enabled")
     lines.append(f"exec {shlex.quote(qs_cmd + '; swaymsg exit')}")

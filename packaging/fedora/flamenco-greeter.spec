@@ -38,6 +38,10 @@ sed -i '1c#!%{_bindir}/python3' "%{buildroot}%{_bindir}/%{name}"
 %files
 %{_bindir}/%{name}
 %{_datadir}/%{name}/
+%{_prefix}/lib/%{name}/
+%{_prefix}/lib/systemd/system/flamenco-widgets.socket
+%{_prefix}/lib/systemd/system/flamenco-widgets@.service
+%{_prefix}/lib/systemd/system/sockets.target.wants/flamenco-widgets.socket
 %{_prefix}/lib/sysusers.d/%{name}.conf
 %{_prefix}/lib/tmpfiles.d/%{name}.conf
 %{_prefix}/lib/systemd/user/%{name}-sync.path

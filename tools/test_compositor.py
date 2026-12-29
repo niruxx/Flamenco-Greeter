@@ -1,6 +1,7 @@
 import json
 import os
 import runpy
+import shutil
 import tempfile
 import tomllib
 import unittest
@@ -96,6 +97,15 @@ class LaunchTests(unittest.TestCase):
                                                   "repeat_rate": 40, "numlock_toggle": False})
         self.assertNotIn("keybinds", d)
 
+    @unittest.skipUnless(shutil.which("umbriel"), "needs Umbriel")
+    def test_umbriel_accepts_config(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            base, cfg = Path(tmp) / "base.toml", Path(tmp) / "umbriel.toml"
+            base.write_text("[general]\nautostart = [\"true\"]\n")
+            for path in ("", str(base)):
+                cfg.write_text(launcher["umbriel_config"](path, "true", KB, ("Adwaita", 24)))
+                self.assertEqual(launcher["umbriel_invalid"](cfg), "")
+
     def test_umbriel_invalid(self):
         argv, _ = self.launch("umbriel", base="x", invalid=lambda c: "bad" if "[include]" in c.read_text() else "")
         self.assertNotIn("include", tomllib.loads(Path(argv[2]).read_text()))
@@ -134,6 +144,15 @@ class LaunchTests(unittest.TestCase):
         self.assertEqual([k.get("key") for k in root.iter("keybind")], ["A-x"])
         argv, _ = self.launch("labwc", base="<broken")
         self.assertTrue(ET.parse(Path(argv[2]) / "rc.xml"))
+
+
+class KeyRepeatTests(unittest.TestCase):
+    def test_sway_and_hyprland_conf(self):
+        sway = launcher["sway_config"]("", "true", KB)
+        self.assertIn("input type:keyboard repeat_delay 300\n", sway)
+        self.assertIn("input type:keyboard repeat_rate 40\n", sway)
+        hyprland = launcher["hypr_conf_config"]("", "true", KB)
+        self.assertIn("    repeat_delay = 300\n    repeat_rate = 40\n", hyprland)
 
 
 class BiriTests(unittest.TestCase):
