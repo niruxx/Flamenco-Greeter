@@ -47,7 +47,7 @@ import time
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-VERSION = "2026.12"
+VERSION = "12.2026"
 
 SELF = Path(__file__).resolve()
 DEFAULT_CACHE = Path("/var/cache/flamenco-greeter")

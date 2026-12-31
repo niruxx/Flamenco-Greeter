@@ -1,5 +1,5 @@
 Name:           flamenco-greeter
-Version:        1.0.0
+Version:        12.2026
 Epoch:          1
 Release:        1%{?dist}
 Summary:        greetd login screen for Flamenco Shell

@@ -1,4 +1,5 @@
 """Every file `make install` ships has to be in the Fedora spec, or rpmbuild refuses to package it."""
+import re
 import subprocess
 import tempfile
 import unittest
@@ -9,6 +10,18 @@ MACROS = {"%{name}": "flamenco-greeter", "%{_bindir}": "/usr/bin", "%{_datadir}"
 
 
 class PackagingTests(unittest.TestCase):
+    def test_calendar_versions(self):
+        version = re.search(r'^VERSION = "([^"]+)"', (ROOT / "bin/flamenco-greeter").read_text(), re.M)[1]
+        self.assertRegex(version, r"^(0?[1-9]|1[0-2])\.[0-9]{4}$")
+        # Month sorts first, so each new year needs a higher epoch (2026 = 1).
+        epoch = int(version.split(".")[1]) - 2025
+        arch = (ROOT / "packaging/arch/PKGBUILD").read_text().splitlines()
+        self.assertIn(f"pkgver={version}", arch)
+        self.assertIn(f"epoch={epoch}", arch)
+        spec = (ROOT / "packaging/fedora/flamenco-greeter.spec").read_text()
+        self.assertRegex(spec, rf"(?m)^Version:\s+{re.escape(version)}$")
+        self.assertRegex(spec, rf"(?m)^Epoch:\s+{epoch}$")
+
     def test_fedora_file_list(self):
         listed = (ROOT / "packaging/fedora/flamenco-greeter.spec").read_text().split("%files\n", 1)[1]
         for macro, value in MACROS.items():

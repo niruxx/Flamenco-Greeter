@@ -1,9 +1,9 @@
 # Flamenco Greeter changelog
 
-## 1.0.0 · 2026-12-31
+## 12.2026 · 2026-12-31
 
 - Umbriel now uses each display’s scale from Flamenco Shell after sync.
-- Package epoch 1 keeps upgrades from 2026.12 working.
+- Fedora and Arch use month.year versions. Epoch 1 preserves upgrades from 2026.12 and 1.0.0.
 
 ## 2026.12 · 2026-12-29
 
