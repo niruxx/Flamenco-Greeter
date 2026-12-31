@@ -7,6 +7,6 @@ cd "$(dirname "$0")"
 out=../../dist
 makepkg -f --cleanbuild --nodeps
 mkdir -p "$out"
-mv -f "$pkgname-$pkgver-$pkgrel"-*.pkg.tar.zst "$out/"
+mv -f "$pkgname-${epoch:+$epoch:}$pkgver-$pkgrel-any.pkg.tar.zst" "$out/$pkgname-$pkgver-$pkgrel-any.pkg.tar.zst"
 rm -rf src pkg
 ls -la "$out/$pkgname-$pkgver-$pkgrel"-*.pkg.tar.zst

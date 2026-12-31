@@ -1,5 +1,6 @@
 Name:           flamenco-greeter
-Version:        2026.12
+Version:        1.0.0
+Epoch:          1
 Release:        1%{?dist}
 Summary:        greetd login screen for Flamenco Shell
 License:        Unknown

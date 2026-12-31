@@ -320,6 +320,20 @@ def copy_wallpaper(src: Path, dest: Path, stem: str, notes: list[str]) -> str:
 
 
 
+def umbriel_scales() -> dict:
+    import tomllib
+    path = user_settings_path().parents[1] / "umbriel" / "flamenco.toml"
+    try:
+        outputs = tomllib.loads(path.read_text()).get("output", {})
+    except (OSError, ValueError):
+        return {}
+    if not isinstance(outputs, dict):
+        return {}
+    return {name: cfg["scale"] for name, cfg in outputs.items()
+            if isinstance(cfg, dict) and type(cfg.get("scale")) in (float, int)
+            and 0 < cfg["scale"] < float("inf")}
+
+
 def stage_user(dest: Path, cache: Path, user: str) -> list[str]:
     """Write a user's greeter slot into `dest`, with paths pointing at `cache`.
     Returns notes about what was (or wasn't) copied."""
@@ -334,6 +348,9 @@ def stage_user(dest: Path, cache: Path, user: str) -> list[str]:
     for section, keys in SYNCED_KEYS.items():
         part = src.get(section) or {}
         synced[section] = dict(part) if keys is None else {k: part[k] for k in keys if k in part}
+
+    if scales := umbriel_scales():
+        synced["umbrielScales"] = scales
 
     wall = expand((src.get("wallpaper") or {}).get("current", ""))
     if wall and wall.is_file():
@@ -567,7 +584,7 @@ def toml_str(s: str) -> str:
     return json.dumps(s, ensure_ascii=False)
 
 
-def umbriel_config(base: str, qs_cmd: str, kb: dict, cursor: tuple[str, int] | None) -> str:
+def umbriel_config(base: str, qs_cmd: str, kb: dict, cursor: tuple[str, int] | None, scales=None) -> str:
     """`base` is a path: TOML tables can't be repeated, so -C is included. This file wins over it."""
     # Umbriel wants [drm] in the main file whenever an included one has it
     lines = ["# flamenco-greeter"] + ([f"[include]\nfiles = [{toml_str(base)}]", "[drm]"] if base else [])
@@ -581,6 +598,10 @@ def umbriel_config(base: str, qs_cmd: str, kb: dict, cursor: tuple[str, int] | N
     if cursor:
         lines.append(f"[input.cursor]\ntheme = {toml_str(cursor[0])}\nsize = {cursor[1]}")
     lines += [f"[hot_corners.{c}]\nenabled = false" for c in ("top_left", "top_right", "bottom_left", "bottom_right")]
+    if isinstance(scales, dict):
+        for name, scale in scales.items():
+            if type(scale) in (float, int) and 0 < scale < float("inf"):
+                lines.append(f"[output.{toml_str(name)}]\nscale = {float(scale)}")
     return "\n".join(lines) + "\n"
 
 
@@ -752,8 +773,13 @@ def cmd_launch(args: list[str]) -> int:
                 else ["Hyprland", "-c", str(cfg)])
     elif compositor == "umbriel":
         cfg = gen / "umbriel.toml"
-        cfg.write_text(umbriel_config(base_path, qs_cmd, kb, cursor))
+        scales = settings.get("umbrielScales")
+        cfg.write_text(umbriel_config(base_path, qs_cmd, kb, cursor, scales))
         problem = umbriel_invalid(cfg)
+        if problem and scales:
+            print(f"flamenco-greeter: umbriel config invalid ({problem}); retrying without scales", file=sys.stderr)
+            cfg.write_text(umbriel_config(base_path, qs_cmd, kb, cursor))
+            problem = umbriel_invalid(cfg)
         if problem and base_path:
             print(f"flamenco-greeter: umbriel config invalid ({problem}); retrying without -C", file=sys.stderr)
             cfg.write_text(umbriel_config("", qs_cmd, kb, cursor))
@@ -1921,7 +1947,7 @@ def check_compositor(r: Report, opts: dict, cache: Path, qml: Path):
         with tempfile.TemporaryDirectory(prefix="flamenco-greeter-doctor-") as tmp:
             cfg = Path(tmp) / "config"
             if comp == "umbriel":
-                cfg.write_text(umbriel_config(base_path, "true", kb, None))
+                cfg.write_text(umbriel_config(base_path, "true", kb, None, settings.get("umbrielScales")))
                 problem = umbriel_invalid(cfg)
             else:
                 cfg.write_text(mango_config(base_path, kb, None))

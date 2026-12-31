@@ -79,3 +79,4 @@ flamenco-greeter enable
 Run `sudo flamenco-greeter doctor` to check the setup. Resolve any errors before rebooting. At the login screen, select your desktop session and enter your password.
 
 To copy your wallpaper, theme and avatar to the login screen, run `flamenco-greeter sync` from your desktop session.
+On Umbriel, sync also copies each display’s scale from `~/.config/umbriel/flamenco.toml`. The next login screen uses the last signed-in user’s synced scales. Other display settings stay unchanged.

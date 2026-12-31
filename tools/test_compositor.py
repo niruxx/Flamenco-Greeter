@@ -103,8 +103,23 @@ class LaunchTests(unittest.TestCase):
             base, cfg = Path(tmp) / "base.toml", Path(tmp) / "umbriel.toml"
             base.write_text("[general]\nautostart = [\"true\"]\n")
             for path in ("", str(base)):
-                cfg.write_text(launcher["umbriel_config"](path, "true", KB, ("Adwaita", 24)))
+                cfg.write_text(launcher["umbriel_config"](path, "true", KB, ("Adwaita", 24), {"eDP-1": 1.75}))
                 self.assertEqual(launcher["umbriel_invalid"](cfg), "")
+
+    def test_umbriel_scale_sync(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, XDG_CONFIG_HOME=tmp):
+            root = Path(tmp)
+            (root / "flamenco").mkdir()
+            (root / "flamenco/settings.json").write_text('{"configVersion":1}')
+            config = root / "umbriel/flamenco.toml"
+            config.parent.mkdir()
+            config.write_text('[output."eDP-1"]\nscale=1.75\nmode="unused"\n[output.DP-2]\nscale=1\n')
+            launcher["stage_user"](root / "slot", root, "test")
+            scales = json.loads((root / "slot/settings.json").read_text())["umbrielScales"]
+            generated = launcher["umbriel_config"]("", "true", {}, None, scales)
+            self.assertEqual(tomllib.loads(generated)["output"], {"eDP-1": {"scale": 1.75}, "DP-2": {"scale": 1}})
+            config.write_text("[broken")
+            self.assertEqual(launcher["umbriel_scales"](), {})
 
     def test_umbriel_invalid(self):
         argv, _ = self.launch("umbriel", base="x", invalid=lambda c: "bad" if "[include]" in c.read_text() else "")

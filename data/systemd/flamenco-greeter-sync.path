@@ -3,6 +3,7 @@ Description=Keep the Flamenco login screen in step with your theme
 
 [Path]
 PathChanged=%h/.config/flamenco/settings.json
+PathChanged=%h/.config/umbriel/flamenco.toml
 # a new profile picture is often the same file, rewritten
 PathChanged=%h/.face
 Unit=flamenco-greeter-sync.service
