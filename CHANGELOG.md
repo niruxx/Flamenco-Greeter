@@ -1,5 +1,10 @@
 # Flamenco Greeter changelog
 
+## 1.1.2027 · 2027-01-01
+
+- Monthly releases use 1.month.year, starting with 1.1.2027 in January and 1.2.2027 in February.
+- Arch, Fedora and Debian use epoch 2 to upgrade from previous versions. Increase the epoch each January so the new year sorts after December.
+
 ## 12.2026 · 2026-12-31
 
 - Umbriel now uses each display’s scale from Flamenco Shell after sync.
